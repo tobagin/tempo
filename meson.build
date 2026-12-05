@@ -1,5 +1,5 @@
 project('tempo', ['c', 'vala'],
-  version: '1.5.4',
+  version: '1.6.0',
   license: 'GPL3+',
   meson_version: '>= 0.59.0',
   default_options: [
@@ -28,12 +28,14 @@ gtk4_dep = dependency('gtk4', version: '>= 4.24')
 adw_dep = dependency('libadwaita-1', version: '>= 1.10')
 glib_dep = dependency('glib-2.0', version: '>= 2.90')
 gobject_dep = dependency('gobject-2.0', version: '>= 2.90')
+gio_dep = dependency('gio-2.0', version: '>= 2.90')
 json_glib_dep = dependency('json-glib-1.0', version: '>= 1.10')
 gee_dep = dependency('gee-0.8', version: '>= 0.20')
 gstreamer_dep = dependency('gstreamer-1.0', version: '>= 1.28', required: false)
 gstreamer_audio_dep = dependency('gstreamer-audio-1.0', version: '>= 1.28', required: false)
+gstreamer_app_dep = dependency('gstreamer-app-1.0', version: '>= 1.28', required: false)
 
-if not gstreamer_dep.found() or not gstreamer_audio_dep.found()
+if not gstreamer_dep.found() or not gstreamer_audio_dep.found() or not gstreamer_app_dep.found()
   warning('GStreamer not found - audio functionality will be limited')
 endif
 

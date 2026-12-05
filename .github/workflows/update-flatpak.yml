@@ -15,7 +15,7 @@ jobs:
     
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
@@ -64,8 +64,16 @@ jobs:
         git config user.email "action@github.com"
         git config user.name "GitHub Action (Tempo Updates)"
         
-        # Copy the manifest and update it with correct tag and commit
+        # Copy the manifest and any bundled module definitions/patches
         cp ../packaging/io.github.tobagin.tempo.yml ./io.github.tobagin.tempo.yml
+        rm -f ./gtk-touch-drag.yml
+        rm -rf ./patches
+        if [[ -f "../packaging/gtk-touch-drag.yml" ]]; then
+          cp ../packaging/gtk-touch-drag.yml ./gtk-touch-drag.yml
+        fi
+        if [[ -d "../packaging/patches" ]]; then
+          cp -r ../packaging/patches ./patches
+        fi
         
         # Update the manifest with the correct tag and commit hash (only for tempo module)
         sed -i '/- name: tempo/,/^  - name:/{s/tag: v.*/tag: ${{ steps.version.outputs.tag_name }}/}' io.github.tobagin.tempo.yml
@@ -76,6 +84,11 @@ jobs:
         echo "  Commit: ${{ steps.version.outputs.commit_hash }}"
         
         git add io.github.tobagin.tempo.yml
+        for extra in gtk-touch-drag.yml patches; do
+          if [[ -e "$extra" ]] || git ls-files --error-unmatch "$extra" >/dev/null 2>&1; then
+            git add -A -- "$extra"
+          fi
+        done
         git commit -m "Update to ${{ steps.version.outputs.tag_name }}
 
         🚀 **New Release: ${{ steps.version.outputs.tag_name }}**

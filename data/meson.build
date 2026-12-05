@@ -53,8 +53,14 @@ install_data(gschema_file,
   install_dir: schemadir
 )
 
-# Compile GSettings schemas for build time
-gnome.compile_schemas(build_by_default: true)
+# Compile GSettings schemas in build directory for tests and uninstalled runs
+glib_compile_schemas = find_program('glib-compile-schemas', required: true)
+compiled_schemas = custom_target('compile-schemas',
+  input: gschema_file,
+  output: 'gschemas.compiled',
+  command: [glib_compile_schemas, meson.current_build_dir()],
+  build_by_default: true,
+)
 
 # Blueprint UI files - compile to .ui
 ui_files = [
@@ -62,7 +68,8 @@ ui_files = [
   'ui/preferences_dialog.blp',
   'ui/keyboard_shortcuts_dialog.blp',
   'ui/preset_manager_dialog.blp',
-  'ui/setlist_manager_dialog.blp'
+  'ui/setlist_manager_dialog.blp',
+  'ui/pattern_editor_dialog.blp'
 ]
 
 ui_compiled = []

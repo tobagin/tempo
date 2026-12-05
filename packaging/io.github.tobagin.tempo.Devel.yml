@@ -33,6 +33,7 @@ cleanup:
   - '*.a'
 
 modules:
+  - gtk-touch-drag.yml
   # Main application
   - name: tempo
     buildsystem: meson

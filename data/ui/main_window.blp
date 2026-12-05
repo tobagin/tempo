@@ -7,7 +7,8 @@ template $TempoWindow: Adw.ApplicationWindow {
   width-request: 360;
   height-request: 600;
 
-  Adw.ToolbarView {
+  Adw.ToastOverlay toast_overlay {
+    Adw.ToolbarView {
     [top]
     Adw.HeaderBar {
       title-widget: Adw.WindowTitle {
@@ -61,18 +62,19 @@ template $TempoWindow: Adw.ApplicationWindow {
                 ];
               }
 
-              Gtk.Label {
-                label: _("BPM");
+              Gtk.Label tempo_marking_label {
+                label: _("BPM · Allegretto");
 
                 css-classes: [
                   "caption",
+                  "dim-label",
                 ];
               }
 
               Gtk.SpinButton tempo_spin {
                 adjustment: Gtk.Adjustment {
-                  lower: 40;
-                  upper: 240;
+                  lower: 20;
+                  upper: 300;
                   step-increment: 1;
                   page-increment: 10;
                   value: 120;
@@ -142,9 +144,18 @@ template $TempoWindow: Adw.ApplicationWindow {
                   selected: 1;
                 }
               }
+
+              // Interactive Per-Beat Accents
+              Gtk.Box beat_accents_box {
+                orientation: horizontal;
+                spacing: 6;
+                halign: center;
+                margin-top: 4;
+                tooltip-text: _("Click a beat to cycle: Strong → Regular → Muted");
+              }
             }
 
-            // Subdivisions
+            // Subdivisions, Swing & Count-In
             Gtk.Box {
               orientation: vertical;
               spacing: 12;
@@ -170,6 +181,64 @@ template $TempoWindow: Adw.ApplicationWindow {
                 selected: 0;
                 halign: center;
                 tooltip-text: _("Hear subdivisions within each beat");
+              }
+
+              // Swing slider (shown for Eighth Notes)
+              Gtk.Box swing_box {
+                orientation: horizontal;
+                spacing: 8;
+                halign: center;
+                visible: false;
+
+                Gtk.Label {
+                  label: _("Swing");
+                  css-classes: ["caption", "dim-label"];
+                }
+
+                Gtk.Scale swing_scale {
+                  orientation: horizontal;
+                  adjustment: Gtk.Adjustment {
+                    lower: 0.50;
+                    upper: 0.75;
+                    step-increment: 0.01;
+                    page-increment: 0.05;
+                    value: 0.50;
+                  };
+                  draw-value: false;
+                  width-request: 140;
+                  tooltip-text: _("Adjust eighth-note swing feel (50% straight, 67% triplet, 75% dotted)");
+                }
+
+                Gtk.Label swing_value_label {
+                  label: _("50% Straight");
+                  css-classes: ["caption", "dim-label"];
+                  width-chars: 12;
+                  xalign: 0;
+                }
+              }
+
+              // Count-In selector
+              Gtk.Box {
+                orientation: horizontal;
+                spacing: 8;
+                halign: center;
+
+                Gtk.Label {
+                  label: _("Count-In");
+                  css-classes: ["caption", "dim-label"];
+                }
+
+                Gtk.DropDown count_in_dropdown {
+                  model: Gtk.StringList {
+                    strings [
+                      _("Off"),
+                      _("1 Bar"),
+                      _("2 Bars"),
+                    ]
+                  };
+                  selected: 0;
+                  tooltip-text: _("Play count-in bars before bar 1 begins");
+                }
               }
             }
 
@@ -235,41 +304,57 @@ template $TempoWindow: Adw.ApplicationWindow {
             }
 
             Gtk.Box setlist_nav_box {
-              orientation: horizontal;
-              spacing: 12;
+              orientation: vertical;
+              spacing: 4;
               halign: center;
               margin-top: 12;
               visible: false;
 
-              Gtk.Button prev_setlist_button {
-                icon-name: "go-previous-symbolic";
-                tooltip-text: _("Previous in Setlist");
+              Gtk.Label setlist_song_label {
+                label: "";
 
                 css-classes: [
-                  "flat",
-                  "circular",
+                  "heading",
                 ];
+
+                halign: center;
               }
 
-              Gtk.Label setlist_pos_label {
-                label: "1 / 5";
+              Gtk.Box {
+                orientation: horizontal;
+                spacing: 12;
+                halign: center;
 
-                css-classes: [
-                  "caption",
-                  "dim-label",
-                ];
+                Gtk.Button prev_setlist_button {
+                  icon-name: "go-previous-symbolic";
+                  tooltip-text: _("Previous in Setlist (Alt+Left / Page Up)");
 
-                valign: center;
-              }
+                  css-classes: [
+                    "flat",
+                    "circular",
+                  ];
+                }
 
-              Gtk.Button next_setlist_button {
-                icon-name: "go-next-symbolic";
-                tooltip-text: _("Next in Setlist");
+                Gtk.Label setlist_pos_label {
+                  label: "1 / 5";
 
-                css-classes: [
-                  "flat",
-                  "circular",
-                ];
+                  css-classes: [
+                    "caption",
+                    "dim-label",
+                  ];
+
+                  valign: center;
+                }
+
+                Gtk.Button next_setlist_button {
+                  icon-name: "go-next-symbolic";
+                  tooltip-text: _("Next in Setlist (Alt+Right / Page Down)");
+
+                  css-classes: [
+                    "flat",
+                    "circular",
+                  ];
+                }
               }
             }
 
@@ -368,8 +453,8 @@ template $TempoWindow: Adw.ApplicationWindow {
                     "circular",
                   ];
 
-                  tooltip-text: _("Manage Patterns");
-                  sensitive: false;
+                  tooltip-text: _("Create or Edit Rhythm Pattern");
+                  sensitive: true;
                 }
               }
 
@@ -485,8 +570,8 @@ template $TempoWindow: Adw.ApplicationWindow {
 
               Gtk.SpinButton trainer_start_spin {
                 adjustment: Gtk.Adjustment {
-                  lower: 40;
-                  upper: 240;
+                  lower: 20;
+                  upper: 300;
                   step-increment: 1;
                   value: 60;
                 };
@@ -510,8 +595,8 @@ template $TempoWindow: Adw.ApplicationWindow {
 
               Gtk.SpinButton trainer_target_spin {
                 adjustment: Gtk.Adjustment {
-                  lower: 40;
-                  upper: 240;
+                  lower: 20;
+                  upper: 300;
                   step-increment: 1;
                   value: 120;
                 };
@@ -698,6 +783,7 @@ template $TempoWindow: Adw.ApplicationWindow {
     Adw.ViewSwitcherBar view_switcher_bar {
       stack: view_stack;
       reveal: true;
+    }
     }
   }
 }

@@ -674,6 +674,15 @@ public class PresetManager : GLib.Object {
                 preset.subdivision_volume = settings.get_double("subdivision-volume");
                 preset.subdivision_sound_type = settings.get_string("subdivision-sound-type");
             }
+            if (settings_has_key(settings, "swing-ratio")) {
+                preset.swing_ratio = settings.get_double("swing-ratio");
+            }
+            if (settings_has_key(settings, "count-in-bars")) {
+                preset.count_in_bars = settings.get_int("count-in-bars");
+            }
+            if (settings_has_key(settings, "beat-accents")) {
+                preset.beat_accents = settings.get_string("beat-accents");
+            }
 
             // Tempo trainer (check if keys exist)
             if (settings_has_key(settings, "trainer-start-tempo")) {
@@ -727,6 +736,15 @@ public class PresetManager : GLib.Object {
                 settings.set_int("subdivision-mode", preset.subdivision_mode);
                 settings.set_double("subdivision-volume", preset.subdivision_volume ?? 0.5);
                 settings.set_string("subdivision-sound-type", preset.subdivision_sound_type ?? "default");
+            }
+            if (preset.swing_ratio != null && settings_has_key(settings, "swing-ratio")) {
+                settings.set_double("swing-ratio", preset.swing_ratio.clamp(0.50, 0.75));
+            }
+            if (preset.count_in_bars != null && settings_has_key(settings, "count-in-bars")) {
+                settings.set_int("count-in-bars", preset.count_in_bars.clamp(0, 2));
+            }
+            if (preset.beat_accents != null && settings_has_key(settings, "beat-accents")) {
+                settings.set_string("beat-accents", preset.beat_accents);
             }
 
             // Tempo trainer (only if preset has it and feature exists)

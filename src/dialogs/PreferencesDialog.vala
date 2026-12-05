@@ -26,11 +26,16 @@ public class PreferencesDialog : Adw.PreferencesDialog {
     [GtkChild] private unowned Button high_sound_button;
     [GtkChild] private unowned Adw.ActionRow low_sound_row;
     [GtkChild] private unowned Button low_sound_button;
+
+    // UI Elements - Subdivision Settings
+    [GtkChild] private unowned DropDown subdivision_mode_dropdown;
+    [GtkChild] private unowned Scale subdivision_volume_scale;
+    [GtkChild] private unowned DropDown subdivision_sound_type_dropdown;
+    [GtkChild] private unowned Switch show_subdivision_indicators_switch;
     
     // UI Elements - Behavior Settings
     [GtkChild] private unowned SpinButton tap_sensitivity_spin;
     [GtkChild] private unowned Switch start_on_launch_switch;
-    [GtkChild] private unowned Switch keep_on_top_switch;
     [GtkChild] private unowned Switch scroll_bpm_switch;
     
     // UI Elements - Visual Settings
@@ -76,6 +81,8 @@ public class PreferencesDialog : Adw.PreferencesDialog {
     // Debounce timers for settings changes
     private uint volume_debounce_timer = 0;
     private uint accent_volume_debounce_timer = 0;
+    private uint subdivision_volume_debounce_timer = 0;
+    private bool loading_settings = false;
     
     /**
      * Create a new preferences dialog.
@@ -102,13 +109,46 @@ public class PreferencesDialog : Adw.PreferencesDialog {
 
         // Check if audio is available and disable audio settings if not
         check_audio_availability();
+
+        // Cancel any pending debounce timers when dialog closes
+        this.closed.connect(cancel_debounce_timers);
+    }
+
+    ~PreferencesDialog() {
+        cancel_debounce_timers();
+    }
+
+    private void cancel_debounce_timers() {
+        if (volume_debounce_timer != 0) {
+            Source.remove(volume_debounce_timer);
+            volume_debounce_timer = 0;
+        }
+        if (accent_volume_debounce_timer != 0) {
+            Source.remove(accent_volume_debounce_timer);
+            accent_volume_debounce_timer = 0;
+        }
+        if (subdivision_volume_debounce_timer != 0) {
+            Source.remove(subdivision_volume_debounce_timer);
+            subdivision_volume_debounce_timer = 0;
+        }
+        if (mute_percentage_debounce_timer != 0) {
+            Source.remove(mute_percentage_debounce_timer);
+            mute_percentage_debounce_timer = 0;
+        }
+        if (progressive_start_debounce_timer != 0) {
+            Source.remove(progressive_start_debounce_timer);
+            progressive_start_debounce_timer = 0;
+        }
+        if (progressive_end_debounce_timer != 0) {
+            Source.remove(progressive_end_debounce_timer);
+            progressive_end_debounce_timer = 0;
+        }
     }
     
     /**
      * Present the preferences dialog with a parent window.
      */
     public new void present(Gtk.Window parent) {
-        // TODO: Fix transient_for method call
         base.present(parent);
     }
     
@@ -116,6 +156,8 @@ public class PreferencesDialog : Adw.PreferencesDialog {
      * Load settings from GSettings.
      */
     private void load_settings() {
+        loading_settings = true;
+
         // Audio settings
         volume_scale.set_value(settings.get_double("click-volume"));
         accent_volume_scale.set_value(settings.get_double("accent-volume"));
@@ -141,11 +183,16 @@ public class PreferencesDialog : Adw.PreferencesDialog {
         if (low_sound_path != null && low_sound_path != "") {
             update_sound_button_label(low_sound_button, low_sound_path);
         }
+
+        // Load subdivision settings
+        load_subdivision_mode_dropdown(settings.get_int("subdivision-mode"));
+        subdivision_volume_scale.set_value(settings.get_double("subdivision-volume"));
+        load_sound_type_dropdown(subdivision_sound_type_dropdown, settings.get_string("subdivision-sound-type"));
+        show_subdivision_indicators_switch.set_active(settings.get_boolean("show-subdivision-indicators"));
         
         // Load behavior settings
         tap_sensitivity_spin.set_value(settings.get_int("tap-sensitivity"));
         start_on_launch_switch.set_active(settings.get_boolean("start-on-launch"));
-        keep_on_top_switch.set_active(settings.get_boolean("keep-on-top"));
         scroll_bpm_switch.set_active(settings.get_boolean("scroll-to-change-bpm"));
         
         // Load visual settings
@@ -176,6 +223,8 @@ public class PreferencesDialog : Adw.PreferencesDialog {
 
         // Update parameter group visibility based on pattern
         update_mute_pattern_visibility();
+
+        loading_settings = false;
     }
     
     /**
@@ -217,6 +266,29 @@ public class PreferencesDialog : Adw.PreferencesDialog {
         // Add right-click context menu for clearing sounds
         setup_sound_button_context_menu(high_sound_button, true);
         setup_sound_button_context_menu(low_sound_button, false);
+
+        // Subdivision settings
+        subdivision_mode_dropdown.notify["selected"].connect(() => {
+            if (loading_settings) return;
+            save_subdivision_mode_dropdown();
+        });
+
+        subdivision_volume_scale.value_changed.connect(() => {
+            if (loading_settings) return;
+            debounce_subdivision_volume_change();
+        });
+
+        subdivision_sound_type_dropdown.notify["selected"].connect(() => {
+            if (loading_settings) return;
+            save_sound_type_dropdown(subdivision_sound_type_dropdown, "subdivision-sound-type");
+        });
+
+        show_subdivision_indicators_switch.state_set.connect((state) => {
+            if (!loading_settings) {
+                settings.set_boolean("show-subdivision-indicators", state);
+            }
+            return false;
+        });
         
         // Behavior settings
         tap_sensitivity_spin.value_changed.connect(() => {
@@ -225,11 +297,6 @@ public class PreferencesDialog : Adw.PreferencesDialog {
         
         start_on_launch_switch.state_set.connect((state) => {
             settings.set_boolean("start-on-launch", state);
-            return false;
-        });
-        
-        keep_on_top_switch.state_set.connect((state) => {
-            settings.set_boolean("keep-on-top", state);
             return false;
         });
 
@@ -356,6 +423,26 @@ public class PreferencesDialog : Adw.PreferencesDialog {
                 custom_sounds_switch.set_active(settings.get_boolean("use-custom-sounds"));
                 update_custom_sounds_sensitivity();
                 break;
+            case "subdivision-mode":
+                loading_settings = true;
+                load_subdivision_mode_dropdown(settings.get_int("subdivision-mode"));
+                loading_settings = false;
+                break;
+            case "subdivision-volume":
+                loading_settings = true;
+                subdivision_volume_scale.set_value(settings.get_double("subdivision-volume"));
+                loading_settings = false;
+                break;
+            case "subdivision-sound-type":
+                loading_settings = true;
+                load_sound_type_dropdown(subdivision_sound_type_dropdown, settings.get_string("subdivision-sound-type"));
+                loading_settings = false;
+                break;
+            case "show-subdivision-indicators":
+                loading_settings = true;
+                show_subdivision_indicators_switch.set_active(settings.get_boolean("show-subdivision-indicators"));
+                loading_settings = false;
+                break;
         }
     }
 
@@ -403,6 +490,41 @@ public class PreferencesDialog : Adw.PreferencesDialog {
             accent_volume_debounce_timer = 0;
             return false;
         });
+    }
+
+    /**
+     * Debounce subdivision volume scale changes.
+     */
+    private void debounce_subdivision_volume_change() {
+        if (subdivision_volume_debounce_timer != 0) {
+            Source.remove(subdivision_volume_debounce_timer);
+        }
+
+        subdivision_volume_debounce_timer = Timeout.add(100, () => {
+            settings.set_double("subdivision-volume", subdivision_volume_scale.get_value());
+            subdivision_volume_debounce_timer = 0;
+            return false;
+        });
+    }
+
+    private void load_subdivision_mode_dropdown(int mode_value) {
+        switch (mode_value) {
+            case 2: subdivision_mode_dropdown.set_selected(1); break;
+            case 3: subdivision_mode_dropdown.set_selected(2); break;
+            case 4: subdivision_mode_dropdown.set_selected(3); break;
+            default: subdivision_mode_dropdown.set_selected(0); break;
+        }
+    }
+
+    private void save_subdivision_mode_dropdown() {
+        int mode_value;
+        switch (subdivision_mode_dropdown.get_selected()) {
+            case 1: mode_value = 2; break;
+            case 2: mode_value = 3; break;
+            case 3: mode_value = 4; break;
+            default: mode_value = 0; break;
+        }
+        settings.set_int("subdivision-mode", mode_value);
     }
 
     /**

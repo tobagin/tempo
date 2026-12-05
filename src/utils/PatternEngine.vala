@@ -1,6 +1,6 @@
 /* PatternEngine.vala
  *
- * Copyright 2025 Tobias Guimarães
+ * Copyright 2025-2026 Tobias Guimarães
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,10 +22,11 @@ using Gst;
 namespace Tempo {
 
     /**
-     * Pattern playback engine with high-precision timing.
+     * Pattern playback engine with sample-accurate audio-clock timing.
      *
-     * Plays rhythm patterns with sub-millisecond accuracy using absolute time
-     * references to prevent drift. Supports multiple accent levels and sound types.
+     * Plays rhythm patterns with accurate loop wrap-around, per-pattern
+     * subdivisions (e.g., triplets for Swing Ride, 16ths for Clave/Bossa),
+     * per-step sound type ("high"/"low"), and user-configured volumes/sounds.
      */
     public class PatternEngine : GLib.Object {
 
@@ -41,48 +42,120 @@ namespace Tempo {
         public signal void pattern_loop_completed();
         public signal void audio_system_failed(string error_message);
 
-        // Private timing state
-        private uint timeout_id = 0;
-        private int64 next_step_time = 0;
-        private int pattern_position = 0; // Current step index within the pattern
-        private double beat_duration = 0.5; // Seconds per beat
-
-        // Audio players for different accent levels
-        private Gst.Element? strong_player = null;
-        private Gst.Element? regular_player = null;
-        private Gst.Element? ghost_player = null;
+        // Audio mixer & thread-safe snapshot
+        private AudioClickMixer mixer;
         private bool audio_initialized = false;
+        private Mutex engine_mutex = Mutex();
+
+        private AudioSample high_sample;
+        private AudioSample low_sample;
+        private float click_volume_f = 0.8f;
+        private float accent_volume_f = 1.0f;
+
+        // Pattern scheduling state (protected by engine_mutex)
+        private Gee.ArrayList<PatternStep>? sorted_steps = null;
+        private int pattern_position = 0;
+        private double next_step_frame = 0.0;
+        private uint64 session_generation = 0;
+
+        // Visual-only fallback timer
+        private uint timeout_id = 0;
+        private int64 next_fallback_time_us = 0;
 
         // Settings reference
         private GLib.Settings? settings = null;
 
-        // Sorted list of steps for playback
-        private Gee.ArrayList<PatternStep>? sorted_steps = null;
-
         /**
-         * Creates a new PatternEngine with default settings.
+         * Creates a new PatternEngine.
          */
         public PatternEngine() {
-            // Connect property change notifications
-            this.notify["bpm"].connect(() => {
-                this.beat_duration = calculate_beat_duration();
-                // If running, adjust timing for new BPM
-                if (is_running) {
-                    adjust_timing_for_bpm_change();
-                }
+            mixer = new AudioClickMixer();
+            audio_initialized = mixer.is_audio_available();
+
+            high_sample = mixer.get_builtin_sample("default", true);
+            low_sample = mixer.get_builtin_sample("default", false);
+
+            this.notify["active-pattern"].connect(() => {
+                engine_mutex.lock();
+                prepare_pattern_for_playback_locked();
+                engine_mutex.unlock();
             });
 
-            this.notify["active_pattern"].connect(() => {
-                if (active_pattern != null) {
-                    prepare_pattern_for_playback();
+            initialize_settings_and_audio();
+        }
+
+        /**
+         * Access underlying mixer (useful for testing).
+         */
+        public AudioClickMixer get_mixer() {
+            return mixer;
+        }
+
+        private void initialize_settings_and_audio() {
+            var schema_source = SettingsSchemaSource.get_default();
+            if (schema_source != null && schema_source.lookup(Config.APP_ID, true) != null) {
+                settings = new GLib.Settings(Config.APP_ID);
+                refresh_audio_config();
+
+                settings.changed.connect((key) => {
+                    switch (key) {
+                        case "click-volume":
+                        case "accent-volume":
+                        case "high-sound-type":
+                        case "low-sound-type":
+                        case "use-custom-sounds":
+                        case "high-sound-path":
+                        case "low-sound-path":
+                            refresh_audio_config();
+                            break;
+                    }
+                });
+            }
+
+            if (!audio_initialized) {
+                audio_system_failed("Failed to initialize GStreamer audio output for pattern engine.");
+            }
+        }
+
+        /**
+         * Reload pre-decoded high/low samples and user volumes from GSettings.
+         */
+        public void refresh_audio_config() {
+            if (settings == null) {
+                return;
+            }
+
+            float new_click_vol = (float)settings.get_double("click-volume").clamp(0.0, 1.0);
+            float new_accent_vol = (float)settings.get_double("accent-volume").clamp(0.0, 1.0);
+
+            bool use_custom = settings.get_boolean("use-custom-sounds");
+            AudioSample? new_high = null;
+            AudioSample? new_low = null;
+
+            if (use_custom) {
+                string custom_high = settings.get_string("high-sound-path");
+                if (custom_high != null && custom_high.length > 0) {
+                    new_high = mixer.load_custom_sample(custom_high);
                 }
-            });
+                string custom_low = settings.get_string("low-sound-path");
+                if (custom_low != null && custom_low.length > 0) {
+                    new_low = mixer.load_custom_sample(custom_low);
+                }
+            }
 
-            // Initialize beat duration
-            this.beat_duration = calculate_beat_duration();
+            if (new_high == null) {
+                new_high = mixer.get_builtin_sample(settings.get_string("high-sound-type"), true);
+            }
+            if (new_low == null) {
+                new_low = mixer.get_builtin_sample(settings.get_string("low-sound-type"), false);
+            }
 
-            // Initialize audio
-            initialize_audio();
+            engine_mutex.lock();
+            click_volume_f = new_click_vol;
+            accent_volume_f = new_accent_vol;
+            high_sample = new_high;
+            low_sample = new_low;
+            engine_mutex.unlock();
         }
 
         /**
@@ -90,29 +163,44 @@ namespace Tempo {
          */
         public void start() {
             if (is_running) {
-                return; // Already running
+                return;
             }
 
+            engine_mutex.lock();
             if (active_pattern == null) {
+                engine_mutex.unlock();
                 warning("Cannot start pattern engine: no active pattern");
                 return;
             }
 
-            if (!audio_initialized) {
-                warning("Cannot start pattern engine: audio not initialized");
+            prepare_pattern_for_playback_locked();
+            if (sorted_steps == null || sorted_steps.size == 0) {
+                engine_mutex.unlock();
+                warning("Cannot start pattern engine: pattern has no steps");
                 return;
             }
 
             is_running = true;
             current_beat = 0;
             pattern_position = 0;
+            // Respect first step's offset if pattern doesn't start on beat 0 / sub 0
+            double first_offset_ms = sorted_steps.get(0).calculate_time_ms(bpm, subdivisions_per_beat);
+            next_step_frame = (first_offset_ms / 1000.0) * (double)AudioClickMixer.SAMPLE_RATE;
+            session_generation++;
+            engine_mutex.unlock();
 
-            // Initialize timing
-            beat_duration = calculate_beat_duration();
-            next_step_time = GLib.get_monotonic_time();
+            if (audio_initialized) {
+                bool started = mixer.start_stream((block_start, block_frames) => {
+                    process_audio_block(block_start, block_frames);
+                });
+                if (started) {
+                    return;
+                }
+                audio_initialized = false;
+            }
 
-            // Start the timing loop
-            schedule_next_step();
+            next_fallback_time_us = GLib.get_monotonic_time() + (int64)(first_offset_ms * 1000.0);
+            schedule_next_fallback_step();
         }
 
         /**
@@ -123,17 +211,19 @@ namespace Tempo {
                 return;
             }
 
+            engine_mutex.lock();
             is_running = false;
+            current_beat = 0;
+            pattern_position = 0;
+            session_generation++;
+            engine_mutex.unlock();
 
-            // Cancel pending timeout
+            mixer.stop_stream();
+
             if (timeout_id != 0) {
                 Source.remove(timeout_id);
                 timeout_id = 0;
             }
-
-            // Reset state
-            current_beat = 0;
-            pattern_position = 0;
         }
 
         /**
@@ -148,10 +238,9 @@ namespace Tempo {
 
             active_pattern = pattern;
 
-            if (pattern != null) {
-                prepare_pattern_for_playback();
-                load_sounds_for_pattern(pattern);
-            }
+            engine_mutex.lock();
+            prepare_pattern_for_playback_locked();
+            engine_mutex.unlock();
 
             if (was_running && pattern != null) {
                 start();
@@ -159,15 +248,42 @@ namespace Tempo {
         }
 
         /**
-         * Prepare pattern for playback by sorting steps by time.
+         * Calculate the exact time difference in milliseconds from step `from_index`
+         * to `to_index`, correctly handling wrap-around at the end of the pattern.
          */
-        private void prepare_pattern_for_playback() {
+        public double calculate_step_interval_ms(int from_index, int to_index) {
+            if (active_pattern == null || sorted_steps == null || sorted_steps.size == 0) {
+                return 0.0;
+            }
+
+            var from_step = sorted_steps.get(from_index);
+            var to_step = sorted_steps.get(to_index);
+
+            double from_ms = from_step.calculate_time_ms(bpm, subdivisions_per_beat);
+            double to_ms = to_step.calculate_time_ms(bpm, subdivisions_per_beat);
+            double pattern_length_ms = active_pattern.length_beats * (60000.0 / (double)bpm);
+
+            if (to_index <= from_index) {
+                // Wrapped around to the next loop of the pattern
+                double diff = (pattern_length_ms - from_ms) + to_ms;
+                return double.max(1.0, diff);
+            }
+
+            double diff = to_ms - from_ms;
+            return double.max(0.0, diff);
+        }
+
+        /**
+         * Prepare pattern for playback by copying and sorting steps chronologically.
+         */
+        private void prepare_pattern_for_playback_locked() {
             if (active_pattern == null) {
                 sorted_steps = null;
                 return;
             }
 
-            // Get all steps and sort by beat then subdivision
+            subdivisions_per_beat = active_pattern.subdivisions_per_beat.clamp(1, 8);
+
             sorted_steps = new Gee.ArrayList<PatternStep>();
             sorted_steps.add_all(active_pattern.get_steps());
 
@@ -177,330 +293,156 @@ namespace Tempo {
                 }
                 return a.subdivision - b.subdivision;
             });
-
-            debug("Pattern prepared: %s with %d steps",
-                  active_pattern.name, sorted_steps.size);
         }
 
         /**
-         * Schedule the next pattern step.
+         * Resolve the audio sample and volume gain for a pattern step.
          */
-        private void schedule_next_step() {
+        private void resolve_step_audio_locked(PatternStep step, out AudioSample sample, out float gain) {
+            bool is_low = (step.sound_type != null && step.sound_type.down() == "low");
+            sample = is_low ? low_sample : high_sample;
+
+            switch (step.accent) {
+                case AccentLevel.STRONG:
+                    gain = accent_volume_f;
+                    break;
+                case AccentLevel.GHOST:
+                    gain = click_volume_f * 0.4f;
+                    break;
+                case AccentLevel.REGULAR:
+                default:
+                    gain = click_volume_f;
+                    break;
+            }
+        }
+
+        /**
+         * Sample-accurate audio block processor for pattern steps.
+         */
+        public void process_audio_block(int64 block_start_frame, int block_frames) {
+            int64 block_end_frame = block_start_frame + block_frames;
+
+            engine_mutex.lock();
+            if (!is_running || sorted_steps == null || sorted_steps.size == 0 || active_pattern == null) {
+                engine_mutex.unlock();
+                return;
+            }
+
+            uint64 gen = session_generation;
+
+            while (next_step_frame < (double)block_end_frame) {
+                int offset = (int)Math.round(next_step_frame - (double)block_start_frame);
+                if (offset < 0) {
+                    offset = 0;
+                }
+                if (offset >= block_frames) {
+                    break;
+                }
+
+                int cur_idx = pattern_position;
+                var step = sorted_steps.get(cur_idx);
+
+                AudioSample sample;
+                float gain;
+                resolve_step_audio_locked(step, out sample, out gain);
+                mixer.trigger_at_offset(offset, sample, gain);
+
+                current_beat = step.beat + 1;
+                int cb_beat = current_beat;
+
+                int next_idx = cur_idx + 1;
+                bool looped = false;
+                if (next_idx >= sorted_steps.size) {
+                    next_idx = 0;
+                    looped = true;
+                }
+
+                double diff_ms = calculate_step_interval_ms(cur_idx, next_idx);
+                pattern_position = next_idx;
+                next_step_frame += (diff_ms / 1000.0) * (double)AudioClickMixer.SAMPLE_RATE;
+
+                var cb_step = step;
+                bool cb_looped = looped;
+                Idle.add(() => {
+                    if (session_generation != gen || !is_running) {
+                        return false;
+                    }
+                    step_occurred(cb_step, cb_beat);
+                    if (cb_looped) {
+                        pattern_loop_completed();
+                    }
+                    return false;
+                });
+            }
+
+            engine_mutex.unlock();
+        }
+
+        /**
+         * Begin deterministic audio-block simulation for unit tests without GStreamer.
+         */
+        public void begin_test_simulation() {
+            engine_mutex.lock();
+            prepare_pattern_for_playback_locked();
+            is_running = (sorted_steps != null && sorted_steps.size > 0);
+            current_beat = 0;
+            pattern_position = 0;
+            double first_offset_ms = (is_running)
+                ? sorted_steps.get(0).calculate_time_ms(bpm, subdivisions_per_beat)
+                : 0.0;
+            next_step_frame = (first_offset_ms / 1000.0) * (double)AudioClickMixer.SAMPLE_RATE;
+            session_generation++;
+            engine_mutex.unlock();
+        }
+
+        /**
+         * Visual-only fallback scheduler when audio is unavailable.
+         */
+        private void schedule_next_fallback_step() {
             if (!is_running || sorted_steps == null || sorted_steps.size == 0) {
                 return;
             }
 
-            int64 current_time = GLib.get_monotonic_time();
-            int64 wait_time_us = next_step_time - current_time;
+            int64 now = GLib.get_monotonic_time();
+            int64 wait_us = next_fallback_time_us - now;
+            int64 beat_us = (int64)((60.0 / (double)bpm) * 1000000.0);
 
-            // Check if we're too far behind (e.g., after system sleep)
-            if (wait_time_us < -((int64)(beat_duration * 1000000))) {
-                // Reset timing to current time
-                next_step_time = current_time + (int64)(beat_duration * 1000000 / subdivisions_per_beat);
-                wait_time_us = (int64)(beat_duration * 1000000 / subdivisions_per_beat);
+            if (wait_us < -beat_us) {
+                next_fallback_time_us = now;
+                wait_us = 0;
             }
 
-            // Convert microseconds to milliseconds for GLib.Timeout
-            uint wait_time_ms = (uint)int64.max(1, wait_time_us / 1000);
-
-            timeout_id = Timeout.add(wait_time_ms, () => {
-                return on_step_timeout();
-            });
+            uint wait_ms = (wait_us <= 0) ? 1 : (uint)(wait_us / 1000);
+            timeout_id = Timeout.add(wait_ms, on_fallback_step_timeout);
         }
 
-        /**
-         * Handle step timeout - play step sound and schedule next step.
-         *
-         * @return false to remove the timeout source
-         */
-        private bool on_step_timeout() {
-            if (!is_running || sorted_steps == null || active_pattern == null) {
-                timeout_id = 0;
+        private bool on_fallback_step_timeout() {
+            timeout_id = 0;
+            if (!is_running || sorted_steps == null || sorted_steps.size == 0 || active_pattern == null) {
                 return false;
             }
 
-            // Get current step
-            var step = sorted_steps.get(pattern_position);
-
-            // Play sound for this step
-            play_step_sound(step);
-
-            // Update current beat based on step
-            int step_beat = step.beat;
-            if (step.subdivision == 0) {
-                current_beat = step_beat + 1; // 1-based beat number
-            }
-
-            // Emit signal
+            int cur_idx = pattern_position;
+            var step = sorted_steps.get(cur_idx);
+            current_beat = step.beat + 1;
             step_occurred(step, current_beat);
 
-            // Advance to next step
-            pattern_position++;
-
-            // Check if we've completed the pattern
-            if (pattern_position >= sorted_steps.size) {
-                pattern_position = 0;
+            int next_idx = cur_idx + 1;
+            if (next_idx >= sorted_steps.size) {
+                next_idx = 0;
                 pattern_loop_completed();
             }
 
-            // Calculate next step time
-            var next_step = sorted_steps.get(pattern_position);
-            double next_step_time_offset = next_step.calculate_time_ms(bpm, subdivisions_per_beat);
+            double diff_ms = calculate_step_interval_ms(cur_idx, next_idx);
+            pattern_position = next_idx;
+            next_fallback_time_us += (int64)(diff_ms * 1000.0);
 
-            // If we wrapped around, add pattern length
-            if (pattern_position == 0) {
-                double pattern_length_ms = active_pattern.length_beats * (60000.0 / bpm);
-                next_step_time += (int64)(pattern_length_ms * 1000);
-            } else {
-                // Calculate time from current step to next step
-                double current_step_time = step.calculate_time_ms(bpm, subdivisions_per_beat);
-                double time_diff_ms = next_step_time_offset - current_step_time;
-                next_step_time += (int64)(time_diff_ms * 1000);
-            }
-
-            // Schedule next step
-            schedule_next_step();
-
-            // Remove this timeout (we created a new one)
-            timeout_id = 0;
+            schedule_next_fallback_step();
             return false;
         }
 
         /**
-         * Play sound for a pattern step with appropriate accent level.
-         */
-        private void play_step_sound(PatternStep step) {
-            if (!audio_initialized) {
-                return;
-            }
-
-            Gst.Element? player = null;
-
-            // Select player based on accent level
-            switch (step.accent) {
-                case AccentLevel.STRONG:
-                    player = strong_player;
-                    break;
-                case AccentLevel.REGULAR:
-                    player = regular_player;
-                    break;
-                case AccentLevel.GHOST:
-                    player = ghost_player;
-                    break;
-            }
-
-            if (player == null) {
-                return;
-            }
-
-            // Reset player and play
-            player.set_state(Gst.State.NULL);
-            player.set_state(Gst.State.PLAYING);
-        }
-
-        /**
-         * Calculate beat duration in seconds based on BPM.
-         */
-        private double calculate_beat_duration() {
-            return 60.0 / (double)bpm;
-        }
-
-        /**
-         * Adjust timing when BPM changes during playback.
-         */
-        private void adjust_timing_for_bpm_change() {
-            if (!is_running || active_pattern == null || sorted_steps == null) {
-                return;
-            }
-
-            // Recalculate next step time based on new BPM
-            // Keep the same position in the pattern, just adjust timing
-            int64 current_time = GLib.get_monotonic_time();
-
-            // Get current step
-            var current_step = sorted_steps.get(pattern_position);
-
-            // Calculate time to next step with new BPM
-            var next_step = sorted_steps.get((pattern_position + 1) % sorted_steps.size);
-            double current_step_time = current_step.calculate_time_ms(bpm, subdivisions_per_beat);
-            double next_step_time_offset = next_step.calculate_time_ms(bpm, subdivisions_per_beat);
-
-            double time_diff_ms;
-            if (pattern_position + 1 >= sorted_steps.size) {
-                // Wrapping around to start
-                double pattern_length_ms = active_pattern.length_beats * (60000.0 / bpm);
-                time_diff_ms = pattern_length_ms - current_step_time + next_step_time_offset;
-            } else {
-                time_diff_ms = next_step_time_offset - current_step_time;
-            }
-
-            next_step_time = current_time + (int64)(time_diff_ms * 1000);
-
-            debug("Adjusted timing for BPM change to %d", bpm);
-        }
-
-        /**
-         * Initialize audio system.
-         */
-        private void initialize_audio() {
-            try {
-                settings = new GLib.Settings(Config.APP_ID);
-
-                // Create audio players for different accent levels
-                bool success = create_audio_players();
-                if (success) {
-                    audio_initialized = true;
-                } else {
-                    audio_system_failed("Failed to create audio players for pattern engine.");
-                }
-            } catch (Error e) {
-                warning("Failed to initialize pattern engine audio: %s", e.message);
-                audio_system_failed("Pattern engine audio initialization failed: %s".printf(e.message));
-            }
-        }
-
-        /**
-         * Create GStreamer playback elements for accent levels.
-         *
-         * @return true if successful, false otherwise
-         */
-        private bool create_audio_players() {
-            try {
-                // Create players for each accent level
-                strong_player = Gst.ElementFactory.make("playbin", "pattern_strong_player");
-                regular_player = Gst.ElementFactory.make("playbin", "pattern_regular_player");
-                ghost_player = Gst.ElementFactory.make("playbin", "pattern_ghost_player");
-
-                if (strong_player == null || regular_player == null || ghost_player == null) {
-                    warning("Failed to create GStreamer playbin elements for pattern engine");
-                    return false;
-                }
-
-                // Set default sound URIs
-                string app_data_dir = "/app/share/tempo/sounds";
-                var high_file = GLib.File.new_for_path(app_data_dir + "/high.wav");
-                var low_file = GLib.File.new_for_path(app_data_dir + "/low.wav");
-
-                strong_player.set("uri", high_file.get_uri());
-                regular_player.set("uri", high_file.get_uri());
-                ghost_player.set("uri", low_file.get_uri());
-
-                // Set volumes for different accent levels
-                strong_player.set("volume", 1.0);
-                regular_player.set("volume", 0.7);
-                ghost_player.set("volume", 0.3);
-
-                return true;
-
-            } catch (Error e) {
-                warning("Error creating pattern audio players: %s", e.message);
-                return false;
-            }
-        }
-
-        /**
-         * Load sounds for a pattern based on sound types.
-         */
-        private void load_sounds_for_pattern(RhythmPattern pattern) {
-            if (!audio_initialized || settings == null) {
-                return;
-            }
-
-            // Build URIs for high and low sounds
-            string app_data_dir = "/app/share/tempo/sounds";
-            string high_file_name = "high.wav";
-            string low_file_name = "low.wav";
-
-            // Check if custom sounds are enabled
-            bool use_custom = settings.get_boolean("use-custom-sounds");
-
-            if (use_custom) {
-                // Use custom sounds from settings
-                string custom_high = settings.get_string("high-sound-path");
-                string custom_low = settings.get_string("low-sound-path");
-
-                if (custom_high.length > 0 && custom_low.length > 0) {
-                    var high_file = GLib.File.new_for_path(custom_high);
-                    var low_file = GLib.File.new_for_path(custom_low);
-                    string high_uri = high_file.get_uri();
-                    string low_uri = low_file.get_uri();
-
-                    // Analyze pattern and set URIs
-                    set_player_uris_from_pattern(pattern, high_uri, low_uri);
-                    return;
-                }
-            }
-
-            // Use built-in sounds based on high-sound-type setting
-            string sound_type = settings.get_string("high-sound-type");
-
-            switch (sound_type) {
-                case "woodblock":
-                    high_file_name = "woodblock-high.wav";
-                    low_file_name = "woodblock-low.wav";
-                    break;
-                case "metal":
-                    high_file_name = "metal-high.wav";
-                    low_file_name = "metal-low.wav";
-                    break;
-                case "digital":
-                    high_file_name = "digital-high.wav";
-                    low_file_name = "digital-low.wav";
-                    break;
-                default:
-                    high_file_name = "high.wav";
-                    low_file_name = "low.wav";
-                    break;
-            }
-
-            var high_file = GLib.File.new_for_path(app_data_dir + "/" + high_file_name);
-            var low_file = GLib.File.new_for_path(app_data_dir + "/" + low_file_name);
-            string high_uri = high_file.get_uri();
-            string low_uri = low_file.get_uri();
-
-            // Analyze pattern and set URIs
-            set_player_uris_from_pattern(pattern, high_uri, low_uri);
-        }
-
-        /**
-         * Set player URIs based on pattern sound requirements.
-         */
-        private void set_player_uris_from_pattern(RhythmPattern pattern, string high_uri, string low_uri) {
-
-            // Analyze pattern to determine which sounds are needed
-            bool needs_high = false;
-            bool needs_low = false;
-
-            foreach (var step in pattern.get_steps()) {
-                if (step.sound_type == "high") {
-                    needs_high = true;
-                } else if (step.sound_type == "low") {
-                    needs_low = true;
-                }
-            }
-
-            // Set URIs on players based on what's needed
-            // Strong accent typically uses high sound
-            if (needs_high && strong_player != null) {
-                strong_player.set("uri", high_uri);
-            }
-
-            // Regular and ghost can use either
-            if (regular_player != null) {
-                regular_player.set("uri", needs_high ? high_uri : low_uri);
-            }
-
-            if (ghost_player != null) {
-                ghost_player.set("uri", needs_low ? low_uri : high_uri);
-            }
-
-            debug("Loaded sounds for pattern: %s", pattern.name);
-        }
-
-        /**
          * Check if audio system is available.
-         *
-         * @return true if audio is initialized and working
          */
         public bool is_audio_available() {
             return audio_initialized;

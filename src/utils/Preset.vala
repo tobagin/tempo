@@ -41,6 +41,9 @@ public class Preset : GLib.Object {
         public int? subdivision_mode { get; set; }
         public double? subdivision_volume { get; set; }
         public string? subdivision_sound_type { get; set; }
+        public double? swing_ratio { get; set; }
+        public int? count_in_bars { get; set; }
+        public string? beat_accents { get; set; }
 
         // Tempo trainer settings (optional, null if not configured)
         public int? trainer_start_tempo { get; set; }
@@ -81,6 +84,9 @@ public class Preset : GLib.Object {
             this.subdivision_mode = null;
             this.subdivision_volume = null;
             this.subdivision_sound_type = null;
+            this.swing_ratio = null;
+            this.count_in_bars = null;
+            this.beat_accents = null;
 
             this.trainer_start_tempo = null;
             this.trainer_target_tempo = null;
@@ -153,6 +159,21 @@ public class Preset : GLib.Object {
             if (this.subdivision_sound_type != null) {
                 builder.set_member_name("subdivision_sound_type");
                 builder.add_string_value(this.subdivision_sound_type);
+            }
+
+            if (this.swing_ratio != null) {
+                builder.set_member_name("swing_ratio");
+                builder.add_double_value(this.swing_ratio);
+            }
+
+            if (this.count_in_bars != null) {
+                builder.set_member_name("count_in_bars");
+                builder.add_int_value(this.count_in_bars);
+            }
+
+            if (this.beat_accents != null) {
+                builder.set_member_name("beat_accents");
+                builder.add_string_value(this.beat_accents);
             }
 
             // Tempo trainer settings (only add if not null)
@@ -282,6 +303,18 @@ public class Preset : GLib.Object {
 
             if (obj.has_member("subdivision_sound_type")) {
                 preset.subdivision_sound_type = obj.get_string_member("subdivision_sound_type");
+            }
+
+            if (obj.has_member("swing_ratio")) {
+                preset.swing_ratio = obj.get_double_member("swing_ratio");
+            }
+
+            if (obj.has_member("count_in_bars")) {
+                preset.count_in_bars = (int)obj.get_int_member("count_in_bars");
+            }
+
+            if (obj.has_member("beat_accents")) {
+                preset.beat_accents = obj.get_string_member("beat_accents");
             }
 
             // Parse trainer settings (optional)

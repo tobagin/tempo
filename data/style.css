@@ -212,34 +212,7 @@ spinbutton:focus {
   background: @card_bg_color;
 }
 
-/* Touch-friendly spinbutton enhancements */
-@media (pointer: coarse) {
-  spinbutton {
-    min-height: 44px;
-  }
-
-  spinbutton button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  /* Touch-friendly tempo slider */
-  scale slider {
-    min-width: 24px;
-    min-height: 24px;
-    margin: 6px;
-  }
-
-  scale trough {
-    min-height: 12px;
-  }
-
-  /* Touch-friendly buttons */
-  button {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
+/* Touch-friendly controls (GTK4 CSS does not support @media pointer queries) */
 
 /* Enhanced volume slider */
 .volume-slider {
@@ -299,4 +272,60 @@ scale trough {
   border-radius: 6px;
   border: 1px solid alpha(@accent_color, 0.3);
   min-width: 60px;
+}
+
+/* Interactive per-beat accent pills */
+.beat-accent-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 2px 6px;
+  border-radius: 15px;
+  font-weight: 700;
+  font-size: 0.85em;
+  transition: all 0.15s ease;
+}
+
+.beat-accent-strong {
+  background: alpha(@error_color, 0.85);
+  color: white;
+}
+
+.beat-accent-regular {
+  background: alpha(@accent_color, 0.25);
+  color: @accent_color;
+}
+
+.beat-accent-muted {
+  background: alpha(@window_fg_color, 0.08);
+  color: alpha(@window_fg_color, 0.45);
+}
+
+/* Rhythm pattern editor step grid buttons */
+.pattern-step-btn {
+  padding: 0;
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 8px;
+  font-weight: 700;
+  transition: all 0.12s ease;
+}
+
+.pattern-step-btn.step-off {
+  background: alpha(@window_fg_color, 0.06);
+  color: alpha(@window_fg_color, 0.35);
+}
+
+.pattern-step-btn.step-ghost {
+  background: alpha(@accent_color, 0.16);
+  color: @accent_color;
+}
+
+.pattern-step-btn.step-regular {
+  background: alpha(@accent_color, 0.78);
+  color: white;
+}
+
+.pattern-step-btn.step-strong {
+  background: alpha(@error_color, 0.88);
+  color: white;
 }

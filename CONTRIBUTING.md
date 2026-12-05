@@ -96,27 +96,26 @@ flatpak run io.github.tobagin.tempo.Devel
 ### Running Tests
 
 ```bash
-# Run all tests
-pytest tests/ -v
+# Configure and run all 6 Vala test suites inside the GNOME 51 SDK
+flatpak run --user --filesystem="$PWD" --command=sh org.gnome.Sdk//51 -c '
+  meson setup build -Ddevelopment=true
+  meson compile -C build
+  meson test -C build -v
+'
 
-# Run with coverage report
-pytest tests/ -v --cov=src --cov-report=html
-
-# Run specific test file
-pytest tests/test_metronome.py -v
+# Run a single test suite
+meson test -C build -v test_metronome_engine
 ```
 
-### Code Quality Checks
+### Metadata & Translation Checks
 
 ```bash
-# Linting (if using Ruff for Vala - currently Python only)
-ruff check src/ tests/
+# Validate AppStream metainfo and desktop entry
+appstreamcli validate --no-net build/data/io.github.tobagin.tempo.Devel.metainfo.xml
+desktop-file-validate build/data/io.github.tobagin.tempo.Devel.desktop
 
-# Type checking (if using MyPy - currently Python only)
-mypy src/ --strict
-
-# Auto-fix issues
-ruff check src/ tests/ --fix
+# Regenerate the translation template
+meson compile -C build tempo-pot
 ```
 
 ---
@@ -618,9 +617,9 @@ For significant features (architecture changes, new subsystems), consider:
 ### Example Bug Report
 
 ```markdown
-**Tempo Version**: 1.3.0
-**Distribution**: Fedora 40
-**Desktop**: GNOME 46
+**Tempo Version**: 1.6.0
+**Distribution**: Fedora 43
+**Desktop**: GNOME 51
 
 **Description**
 Audio clicks when using custom sound files.

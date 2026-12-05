@@ -1,0 +1,18 @@
+# GTK 4.24 grabs touch events during emulated X11 window moves, but its
+# moveresize handler only consumes pointer events. Build a patched GTK until
+# the GNOME runtime includes the fix. See tests/manual-touch-dragging.md.
+name: gtk-touch-drag
+buildsystem: meson
+config-opts:
+  - -Dbuild-demos=false
+  - -Dbuild-examples=false
+  - -Dbuild-tests=false
+  - -Dbuild-testsuite=false
+  - -Ddocumentation=false
+  - -Dman-pages=false
+sources:
+  - type: archive
+    url: https://download.gnome.org/sources/gtk/4.24/gtk-4.24.2.tar.xz
+    sha256: 05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb
+  - type: patch
+    path: patches/gtk-x11-touch-moveresize.patch

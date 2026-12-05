@@ -77,32 +77,25 @@ public class TapTempo : Object {
         // Add current tap
         tap_times.append_val(current_time);
 
-        // Cap history at MAX_HISTORY_SIZE to prevent memory exhaustion
-        if (tap_times.length > MAX_HISTORY_SIZE) {
+        // Keep only recent taps up to max_taps, bounded by MAX_HISTORY_SIZE
+        uint history_limit = (uint)int.max(1, int.min(max_taps, MAX_HISTORY_SIZE));
+        if (tap_times.length > history_limit) {
             var trimmed_times = new Array<int64>();
-            uint start_index = tap_times.length - MAX_HISTORY_SIZE;
+            uint start_index = tap_times.length - history_limit;
             for (uint i = start_index; i < tap_times.length; i++) {
                 trimmed_times.append_val(tap_times.index(i));
             }
             tap_times = trimmed_times;
         }
 
-        // Keep only recent taps for calculation (equivalent to Python slice [-max_taps:])
-        // Note: This only affects the BPM calculation, not the history storage
-        uint calculation_window = uint.min(tap_times.length, max_taps);
-        
         // Need at least 2 taps to calculate BPM
         if (tap_times.length < 2) {
             return null;
         }
 
         // Calculate intervals between taps (in seconds)
-        // Only use the most recent taps up to calculation_window
         var intervals = new Array<double>();
-        uint start_idx = tap_times.length > calculation_window ?
-                         tap_times.length - calculation_window : 0;
-
-        for (uint i = start_idx + 1; i < tap_times.length; i++) {
+        for (uint i = 1; i < tap_times.length; i++) {
             // Convert microsecond interval to seconds
             double interval = (tap_times.index(i) - tap_times.index(i-1)) / 1000000.0;
             intervals.append_val(interval);
@@ -118,9 +111,9 @@ public class TapTempo : Object {
         // Convert to BPM
         double bpm_double = 60.0 / avg_interval;
         
-        // Clamp to valid range and round (matches Python logic exactly)
+        // Clamp to valid range and round
         int bpm = (int)Math.round(bpm_double);
-        bpm = int.max(40, int.min(240, bpm));
+        bpm = int.max(20, int.min(300, bpm));
         
         return bpm;
     }

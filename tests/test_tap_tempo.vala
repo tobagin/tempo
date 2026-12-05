@@ -106,29 +106,31 @@ private static void test_multiple_taps_averaging() {
 }
 
 /**
- * Test BPM clamping to valid range (40-240).
+ * Test BPM clamping to valid range (20-300).
  */
 private static void test_bpm_clamping() {
-    setup_test();
+    // Use a timeout longer than the slow tap interval so the first tap never
+    // expires due to sleep jitter before testing minimum BPM clamping.
+    test_tap_tempo = new TapTempo(8, 5.0);
     
-    // Test very slow tapping (should clamp to minimum 40 BPM)
+    // Test very slow tapping (should clamp to minimum 20 BPM)
     test_tap_tempo.tap();
-    Thread.usleep(2000000); // 2 seconds (30 BPM)
+    Thread.usleep(3500000); // 3.5 seconds (~17 BPM -> clamped to 20)
     var slow_bpm = test_tap_tempo.tap();
     
     assert(slow_bpm != null);
-    assert(slow_bpm == 40); // Should clamp to minimum
+    assert(slow_bpm == 20); // Should clamp to minimum
     
     teardown_test();
     setup_test();
     
-    // Test very fast tapping (should clamp to maximum 240 BPM)
+    // Test very fast tapping (should clamp to maximum 300 BPM)
     test_tap_tempo.tap();
-    Thread.usleep(100000); // 0.1 seconds (600 BPM)
+    Thread.usleep(100000); // 0.1 seconds (600 BPM -> clamped to 300)
     var fast_bpm = test_tap_tempo.tap();
     
     assert(fast_bpm != null);
-    assert(fast_bpm == 240); // Should clamp to maximum
+    assert(fast_bpm == 300); // Should clamp to maximum
     
     teardown_test();
 }

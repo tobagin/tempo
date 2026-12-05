@@ -1,0 +1,60 @@
+Subject: [PATCH] x11: Handle touch updates and release during emulated moveresize
+
+The grab refactor in GTK commit 9c28341af5 replaced the caller-selected
+pointer event mask with GRAB_EVENT_MASK, which also selects touch events.
+Xorg now delivers XI_TouchUpdate/End instead of emulated pointer events
+while a finger controls the move. The event translator and moveresize
+handler still only process XI_Motion and XI_ButtonRelease, so the window
+stops moving and the grab remains active after the finger lifts.
+
+Route touch updates and releases through moveresize and handle the
+pointer-emulating touch only. Secondary fingers must neither reposition
+the window nor terminate its grab. Use root coordinates divided by the
+surface scale, as for pointer events.
+
+Reproduced with an isolated Xorg inputtest touchscreen on GTK 4.24.0;
+verified on patched GTK 4.24.0 and packaged GTK 4.24.1, including
+Tempo under Marco at scales 1 and 2. See
+https://github.com/tobagin/tempo/issues/17 and tests/test_x11_touch_drag.py.
+
+--- a/gdk/x11/gdksurface-x11.c
++++ b/gdk/x11/gdksurface-x11.c
+@@ -4300,6 +4300,25 @@
+               }
+             break;
+ 
++          case XI_TouchUpdate:
++          case XI_TouchEnd:
++            /* Only the pointer-emulating touch controls the drag. Other
++             * fingers must not reposition the surface or finish the grab.
++             */
++            if (!(xev->flags & XITouchEmulatingPointer))
++              break;
++
++            update_pos (mv_resize, xev->root_x / impl->surface_scale,
++                        xev->root_y / impl->surface_scale);
++            if (ev->evtype == XI_TouchEnd)
++              {
++                check_maximize (mv_resize,
++                                xev->root_x / impl->surface_scale,
++                                xev->root_y / impl->surface_scale);
++                finish_drag (mv_resize);
++              }
++            break;
++
+           case XI_ButtonRelease:
+             update_pos (mv_resize, xev->root_x / impl->surface_scale, xev->root_y / impl->surface_scale);
+             if (xev->detail == mv_resize->moveresize_button)
+--- a/gdk/x11/gdkdevicemanager-xi2.c
++++ b/gdk/x11/gdkdevicemanager-xi2.c
+@@ -1544,7 +1544,9 @@
+     }
+ 
+   if (ev->evtype == XI_Motion ||
+-      ev->evtype == XI_ButtonRelease)
++      ev->evtype == XI_ButtonRelease ||
++      ev->evtype == XI_TouchUpdate ||
++      ev->evtype == XI_TouchEnd)
+     {
+       if (_gdk_x11_moveresize_handle_event (xevent))
+         return NULL;

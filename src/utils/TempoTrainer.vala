@@ -127,7 +127,7 @@ public class TempoTrainer : GLib.Object {
         if (interval_type != IntervalType.BARS) return;
 
         // Check if this is a downbeat (start of new bar)
-        bool is_downbeat = (beat_num % beats_per_bar) == 1;
+        bool is_downbeat = (beats_per_bar <= 1) || (((beat_num - 1) % beats_per_bar) == 0);
         if (!is_downbeat) return;
 
         bars_completed++;
@@ -200,7 +200,7 @@ public class TempoTrainer : GLib.Object {
         }
 
         // Ensure within valid BPM range
-        next_tempo = int.max(40, int.min(240, next_tempo));
+        next_tempo = int.max(20, int.min(300, next_tempo));
 
         return next_tempo;
     }

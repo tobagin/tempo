@@ -23,16 +23,23 @@ public enum MetronomeMode {
 public class TempoWindow : Adw.ApplicationWindow {
     
     // UI Elements from Blueprint template
+    [GtkChild] private unowned Adw.ToastOverlay toast_overlay;
     [GtkChild] private unowned Adw.ViewStack view_stack;
     [GtkChild] private unowned Adw.ViewSwitcherBar view_switcher_bar;
 
     // Metronome tab widgets
     [GtkChild] private unowned Label tempo_label;
+    [GtkChild] private unowned Label tempo_marking_label;
     [GtkChild] private unowned SpinButton tempo_spin;
     [GtkChild] private unowned Scale tempo_scale;
     [GtkChild] private unowned SpinButton beats_spin;
     [GtkChild] private unowned DropDown beat_value_dropdown;
+    [GtkChild] private unowned Box beat_accents_box;
     [GtkChild] private unowned DropDown subdivision_dropdown;
+    [GtkChild] private unowned Box swing_box;
+    [GtkChild] private unowned Scale swing_scale;
+    [GtkChild] private unowned Label swing_value_label;
+    [GtkChild] private unowned DropDown count_in_dropdown;
     [GtkChild] private unowned DrawingArea beat_indicator;
     [GtkChild] private unowned Button play_button;
     [GtkChild] private unowned Button tap_button;
@@ -61,6 +68,7 @@ public class TempoWindow : Adw.ApplicationWindow {
 
     // Setlists tab widgets
     [GtkChild] private unowned Box setlist_nav_box;
+    [GtkChild] private unowned Label setlist_song_label;
     [GtkChild] private unowned Button prev_setlist_button;
     [GtkChild] private unowned Label setlist_pos_label;
     [GtkChild] private unowned Button next_setlist_button;
@@ -124,6 +132,7 @@ public class TempoWindow : Adw.ApplicationWindow {
     private int metronome_view_tempo = 120;
     private int patterns_view_tempo = 120;
     private string? current_view = null;
+    private bool syncing_from_settings = false;
 
     public TempoWindow(Adw.Application app) {
         Object(application: app);
@@ -172,7 +181,6 @@ public class TempoWindow : Adw.ApplicationWindow {
         
         // Apply initial settings when window is mapped
         this.map.connect(() => {
-            apply_keep_on_top_setting();
             apply_start_on_launch_setting();
         });
     }
@@ -190,10 +198,30 @@ public class TempoWindow : Adw.ApplicationWindow {
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         );
 
+        // Restore saved tempo & time signature from settings
+        syncing_from_settings = true;
+        try {
+            metronome_engine.set_tempo(settings.get_int("tempo").clamp(MetronomeEngine.MIN_BPM, MetronomeEngine.MAX_BPM));
+            metronome_engine.set_time_signature(
+                settings.get_int("time-signature-numerator").clamp(1, 16),
+                settings.get_int("time-signature-denominator")
+            );
+            string saved_accents = settings.get_string("beat-accents");
+            if (saved_accents.strip().length > 0) {
+                metronome_engine.load_beat_accents_string(saved_accents, false);
+            }
+        } catch (MetronomeError e) {
+            warning("Failed to restore initial metronome settings: %s", e.message);
+        }
+        syncing_from_settings = false;
+
         // Initialize UI values
         update_tempo_display();
         update_time_signature_display();
+        rebuild_beat_accents_ui();
         update_subdivision_display();
+        update_swing_display();
+        update_count_in_display();
         initialize_pattern_dropdown();
 
         // Load mute pattern from settings
@@ -225,8 +253,10 @@ public class TempoWindow : Adw.ApplicationWindow {
         beats_spin.value_changed.connect(on_beats_changed);
         beat_value_dropdown.notify["selected"].connect(on_beat_value_changed);
 
-        // Subdivision controls
+        // Subdivision, swing & count-in controls
         subdivision_dropdown.notify["selected"].connect(on_subdivision_changed);
+        swing_scale.value_changed.connect(on_swing_changed);
+        count_in_dropdown.notify["selected"].connect(on_count_in_changed);
 
         // Pattern controls
         pattern_dropdown.notify["selected"].connect(on_pattern_changed);
@@ -246,6 +276,8 @@ public class TempoWindow : Adw.ApplicationWindow {
 
         // Metronome engine signals
         metronome_engine.beat_occurred.connect(on_beat_occurred);
+        metronome_engine.count_in_beat.connect(on_count_in_beat);
+        metronome_engine.beat_accents_changed.connect(rebuild_beat_accents_ui);
 
         // Pattern engine signals
         pattern_engine.step_occurred.connect(on_pattern_step_occurred);
@@ -263,9 +295,16 @@ public class TempoWindow : Adw.ApplicationWindow {
         setup_keyboard_shortcuts();
     }
     
+    private void show_toast(string message, uint timeout = 3) {
+        var toast = new Adw.Toast(message);
+        toast.timeout = timeout;
+        toast_overlay.add_toast(toast);
+    }
+
     private void update_tempo_display() {
         var bpm = metronome_engine.bpm;
         tempo_label.label = bpm.to_string();
+        tempo_marking_label.label = "%s · %s".printf(_("BPM"), MetronomeEngine.get_tempo_marking(bpm));
         tempo_spin.value = bpm;
     }
     
@@ -290,6 +329,10 @@ public class TempoWindow : Adw.ApplicationWindow {
 
             // Sync to pattern engine
             pattern_engine.bpm = new_bpm;
+
+            if (!syncing_from_settings && settings.get_int("tempo") != new_bpm) {
+                settings.set_int("tempo", new_bpm);
+            }
         } catch (MetronomeError e) {
             warning("Failed to set tempo: %s", e.message);
             // Revert to previous value
@@ -302,10 +345,15 @@ public class TempoWindow : Adw.ApplicationWindow {
         try {
             metronome_engine.set_tempo(new_bpm);
             tempo_label.label = new_bpm.to_string();
+            tempo_marking_label.label = "%s · %s".printf(_("BPM"), MetronomeEngine.get_tempo_marking(new_bpm));
             tempo_spin.value = new_bpm;
 
             // Sync to pattern engine
             pattern_engine.bpm = new_bpm;
+
+            if (!syncing_from_settings && settings.get_int("tempo") != new_bpm) {
+                settings.set_int("tempo", new_bpm);
+            }
         } catch (MetronomeError e) {
             warning("Failed to set tempo: %s", e.message);
             // Revert to previous value
@@ -319,6 +367,9 @@ public class TempoWindow : Adw.ApplicationWindow {
         
         try {
             metronome_engine.set_time_signature(new_beats, denominator);
+            if (!syncing_from_settings && settings.get_int("time-signature-numerator") != new_beats) {
+                settings.set_int("time-signature-numerator", new_beats);
+            }
         } catch (MetronomeError e) {
             warning("Failed to set time signature: %s", e.message);
             // Revert to previous value
@@ -332,6 +383,9 @@ public class TempoWindow : Adw.ApplicationWindow {
         
         try {
             metronome_engine.set_time_signature(numerator, new_denominator);
+            if (!syncing_from_settings && settings.get_int("time-signature-denominator") != new_denominator) {
+                settings.set_int("time-signature-denominator", new_denominator);
+            }
         } catch (MetronomeError e) {
             warning("Failed to set time signature: %s", e.message);
             // Revert to previous value
@@ -363,6 +417,7 @@ public class TempoWindow : Adw.ApplicationWindow {
 
         // Update settings (which will update the engine via binding)
         settings.set_int("subdivision-mode", mode_value);
+        swing_box.visible = (mode_value == 2);
     }
 
     private void update_subdivision_display() {
@@ -377,6 +432,115 @@ public class TempoWindow : Adw.ApplicationWindow {
             case 4: subdivision_dropdown.selected = 3; break;  // SIXTEENTH
             default: subdivision_dropdown.selected = 0; break;
         }
+        swing_box.visible = (mode_value == 2);
+    }
+
+    private void on_swing_changed() {
+        double ratio = swing_scale.get_value().clamp(MetronomeEngine.MIN_SWING, MetronomeEngine.MAX_SWING);
+        metronome_engine.swing_ratio = ratio;
+        update_swing_label(ratio);
+        if (!syncing_from_settings && Math.fabs(settings.get_double("swing-ratio") - ratio) > 0.004) {
+            settings.set_double("swing-ratio", ratio);
+        }
+    }
+
+    private void update_swing_display() {
+        double ratio = settings.get_double("swing-ratio").clamp(MetronomeEngine.MIN_SWING, MetronomeEngine.MAX_SWING);
+        metronome_engine.swing_ratio = ratio;
+        swing_scale.set_value(ratio);
+        update_swing_label(ratio);
+    }
+
+    private void update_swing_label(double ratio) {
+        int pct = (int)Math.round(ratio * 100.0);
+        if (pct <= 51) {
+            swing_value_label.label = _("%d%% Straight").printf(pct);
+        } else if (pct >= 65 && pct <= 69) {
+            swing_value_label.label = _("%d%% Triplet").printf(pct);
+        } else if (pct >= 74) {
+            swing_value_label.label = _("%d%% Dotted").printf(pct);
+        } else {
+            swing_value_label.label = _("%d%% Swing").printf(pct);
+        }
+    }
+
+    private void on_count_in_changed() {
+        int bars = ((int)count_in_dropdown.selected).clamp(0, 2);
+        metronome_engine.count_in_bars = bars;
+        if (!syncing_from_settings && settings.get_int("count-in-bars") != bars) {
+            settings.set_int("count-in-bars", bars);
+        }
+    }
+
+    private void update_count_in_display() {
+        int bars = settings.get_int("count-in-bars").clamp(0, 2);
+        metronome_engine.count_in_bars = bars;
+        count_in_dropdown.selected = (uint)bars;
+    }
+
+    /**
+     * Build clickable per-beat accent pills (Strong / Regular / Muted) for the current measure.
+     */
+    private void rebuild_beat_accents_ui() {
+        Gtk.Widget? child = beat_accents_box.get_first_child();
+        while (child != null) {
+            var next = child.get_next_sibling();
+            beat_accents_box.remove(child);
+            child = next;
+        }
+
+        int beats = metronome_engine.beats_per_bar;
+        for (int i = 1; i <= beats; i++) {
+            int beat_idx = i;
+            var accent = metronome_engine.get_beat_accent(beat_idx);
+            var btn = new Gtk.Button.with_label(beat_idx.to_string());
+            btn.add_css_class("beat-accent-btn");
+            apply_beat_accent_button_style(btn, accent, beat_idx);
+
+            btn.clicked.connect(() => {
+                var next_accent = metronome_engine.cycle_beat_accent(beat_idx);
+                apply_beat_accent_button_style(btn, next_accent, beat_idx);
+            });
+
+            beat_accents_box.append(btn);
+        }
+    }
+
+    private static void apply_beat_accent_button_style(Gtk.Button btn, BeatAccent accent, int beat_idx) {
+        btn.remove_css_class("beat-accent-strong");
+        btn.remove_css_class("beat-accent-regular");
+        btn.remove_css_class("beat-accent-muted");
+
+        switch (accent) {
+            case BeatAccent.STRONG:
+                btn.add_css_class("beat-accent-strong");
+                btn.tooltip_text = _("Beat %d: Strong accent (click to change)").printf(beat_idx);
+                break;
+            case BeatAccent.MUTED:
+                btn.add_css_class("beat-accent-muted");
+                btn.tooltip_text = _("Beat %d: Muted (click to change)").printf(beat_idx);
+                break;
+            case BeatAccent.REGULAR:
+            default:
+                btn.add_css_class("beat-accent-regular");
+                btn.tooltip_text = _("Beat %d: Regular (click to change)").printf(beat_idx);
+                break;
+        }
+    }
+
+    private void on_count_in_beat(int beat_in_bar, int bars_remaining) {
+        beat_active = true;
+        is_downbeat = (beat_in_bar == 1);
+        is_muted = false;
+        current_beat_number = beat_in_bar;
+        beat_start_time = GLib.get_monotonic_time();
+        request_redraw();
+
+        Timeout.add(100, () => {
+            beat_active = false;
+            request_redraw();
+            return false;
+        });
     }
 
     /**
@@ -606,6 +770,7 @@ public class TempoWindow : Adw.ApplicationWindow {
         // Check for modifier keys
         bool ctrl_pressed = (state & Gdk.ModifierType.CONTROL_MASK) != 0;
         bool shift_pressed = (state & Gdk.ModifierType.SHIFT_MASK) != 0;
+        bool alt_pressed = (state & Gdk.ModifierType.ALT_MASK) != 0;
         
         switch (keyval) {
             case Gdk.Key.space:
@@ -630,14 +795,38 @@ public class TempoWindow : Adw.ApplicationWindow {
                 return true;
                 
             case Gdk.Key.Left:
+                // Alt+Left: Previous song in active setlist
+                if (alt_pressed && active_setlist != null) {
+                    on_prev_setlist_clicked();
+                    return true;
+                }
                 // Arrow Left: Decrease tempo (alternative)
                 adjust_tempo(shift_pressed ? -10 : -1);
                 return true;
                 
             case Gdk.Key.Right:
+                // Alt+Right: Next song in active setlist
+                if (alt_pressed && active_setlist != null) {
+                    on_next_setlist_clicked();
+                    return true;
+                }
                 // Arrow Right: Increase tempo (alternative)
                 adjust_tempo(shift_pressed ? 10 : 1);
                 return true;
+
+            case Gdk.Key.Page_Up:
+                if (active_setlist != null) {
+                    on_prev_setlist_clicked();
+                    return true;
+                }
+                break;
+
+            case Gdk.Key.Page_Down:
+                if (active_setlist != null) {
+                    on_next_setlist_clicked();
+                    return true;
+                }
+                break;
                 
             case Gdk.Key.r:
             case Gdk.Key.R:
@@ -666,17 +855,12 @@ public class TempoWindow : Adw.ApplicationWindow {
                 break;
                 
             case Gdk.Key.Escape:
-                // Escape: Stop metronome
-                if (metronome_engine.is_running) {
+                // Escape: Stop metronome or pattern engine
+                if (metronome_engine.is_running || pattern_engine.is_running) {
                     on_play_clicked();
                     return true;
                 }
                 break;
-                
-            case Gdk.Key.F1:
-                // F1: Show keyboard shortcuts dialog
-                show_keyboard_shortcuts();
-                return true;
                 
             case Gdk.Key.plus:
             case Gdk.Key.equal:
@@ -755,9 +939,55 @@ public class TempoWindow : Adw.ApplicationWindow {
      */
     private void on_settings_changed(string key) {
         switch (key) {
+            case "tempo":
+                int new_bpm = settings.get_int("tempo").clamp(MetronomeEngine.MIN_BPM, MetronomeEngine.MAX_BPM);
+                if (metronome_engine.bpm != new_bpm) {
+                    syncing_from_settings = true;
+                    try {
+                        metronome_engine.set_tempo(new_bpm);
+                        pattern_engine.bpm = new_bpm;
+                        update_tempo_display();
+                    } catch (MetronomeError e) {
+                        warning("Failed to apply tempo from settings: %s", e.message);
+                    }
+                    syncing_from_settings = false;
+                }
+                break;
+            case "time-signature-numerator":
+            case "time-signature-denominator":
+                int num = settings.get_int("time-signature-numerator").clamp(1, 16);
+                int den = settings.get_int("time-signature-denominator");
+                if (metronome_engine.beats_per_bar != num || metronome_engine.beat_value != den) {
+                    syncing_from_settings = true;
+                    try {
+                        metronome_engine.set_time_signature(num, den);
+                        update_time_signature_display();
+                    } catch (MetronomeError e) {
+                        warning("Failed to apply time signature from settings: %s", e.message);
+                    }
+                    syncing_from_settings = false;
+                }
+                break;
+            case "subdivision-mode":
+                syncing_from_settings = true;
+                update_subdivision_display();
+                syncing_from_settings = false;
+                beat_indicator.queue_draw();
+                break;
+            case "swing-ratio":
+                syncing_from_settings = true;
+                update_swing_display();
+                syncing_from_settings = false;
+                break;
+            case "count-in-bars":
+                syncing_from_settings = true;
+                update_count_in_display();
+                syncing_from_settings = false;
+                break;
             case "show-beat-numbers":
             case "flash-on-beat":
             case "downbeat-color":
+            case "show-subdivision-indicators":
             case "theme":
                 // Redraw all beat indicators with new settings
                 beat_indicator.queue_draw();
@@ -767,9 +997,6 @@ public class TempoWindow : Adw.ApplicationWindow {
             case "visual-mode":
                 // Switch visual mode
                 switch_visual_mode(settings.get_string("visual-mode"));
-                break;
-            case "keep-on-top":
-                apply_keep_on_top_setting();
                 break;
             case "mute-enabled":
             case "mute-pattern-type":
@@ -927,9 +1154,19 @@ public class TempoWindow : Adw.ApplicationWindow {
     }
 
     private void update_setlist_nav_ui() {
-        if (active_setlist == null) {
+        if (active_setlist == null || active_setlist.preset_ids.size == 0) {
             setlist_nav_box.visible = false;
             return;
+        }
+
+        var preset_id = active_setlist.preset_ids[active_setlist_index];
+        var preset = preset_manager.get_preset(preset_id);
+        if (preset != null) {
+            setlist_song_label.label = "%s · %d BPM (%d/%d)".printf(
+                preset.name, preset.tempo, preset.time_sig_numerator, preset.time_sig_denominator
+            );
+        } else {
+            setlist_song_label.label = active_setlist.name;
         }
 
         setlist_pos_label.label = "%d / %d".printf(active_setlist_index + 1, active_setlist.preset_ids.size);
@@ -965,32 +1202,8 @@ public class TempoWindow : Adw.ApplicationWindow {
      */
     private void enable_visual_only_mode() {
         visual_only_mode = true;
-
-        // Show info banner about visual-only mode
-        var toast = new Adw.Toast(_("Running in visual-only mode"));
-        toast.timeout = 5;
-
-        // Note: Toast needs to be added to a ToastOverlay in the UI hierarchy
-        // For now, we'll just log it
+        show_toast(_("Running in visual-only mode"), 5);
         message("Audio system unavailable - running in visual-only mode");
-
-        // Audio controls would be disabled here if they were exposed in the UI
-        // Currently audio settings are in PreferencesDialog which will handle
-        // this separately by checking metronome_engine.is_audio_available()
-    }
-    
-    /**
-     * Apply the keep-on-top window setting.
-     * Note: GTK4 doesn't expose set_keep_above in the public API.
-     * This is a placeholder for future implementation.
-     */
-    private void apply_keep_on_top_setting() {
-        bool keep_on_top = settings.get_boolean("keep-on-top");
-        
-        // TODO: GTK4 doesn't currently expose window keep-above functionality
-        // in the public API. This would need to be implemented at the 
-        // compositor/window manager level or using platform-specific code.
-        warning("Keep-on-top functionality not available in GTK4 public API");
     }
     
     /**
@@ -999,10 +1212,8 @@ public class TempoWindow : Adw.ApplicationWindow {
     private void apply_start_on_launch_setting() {
         bool start_on_launch = settings.get_boolean("start-on-launch");
         
-        if (start_on_launch && !metronome_engine.is_running) {
-            // Start the metronome automatically
-            metronome_engine.start();
-            play_button.label = _("Stop");
+        if (start_on_launch && !metronome_engine.is_running && !pattern_engine.is_running) {
+            on_play_clicked();
         }
     }
 
@@ -1047,7 +1258,8 @@ public class TempoWindow : Adw.ApplicationWindow {
      * Calculate animation progress within current beat (0.0-1.0).
      */
     private double calculate_animation_progress() {
-        if (beat_start_time == 0 || !metronome_engine.is_running) {
+        bool is_playing = metronome_engine.is_running || pattern_engine.is_running;
+        if (beat_start_time == 0 || !is_playing) {
             return 0.0;
         }
 
@@ -1055,7 +1267,8 @@ public class TempoWindow : Adw.ApplicationWindow {
         int64 elapsed = current_time - beat_start_time;
 
         // Calculate beat duration in microseconds
-        double beat_duration_us = 60.0 / metronome_engine.bpm * 1000000.0;
+        int active_bpm = pattern_engine.is_running ? pattern_engine.bpm : metronome_engine.bpm;
+        double beat_duration_us = 60.0 / active_bpm * 1000000.0;
 
         double progress = elapsed / beat_duration_us;
         return progress.clamp(0.0, 1.0);
@@ -1095,19 +1308,22 @@ public class TempoWindow : Adw.ApplicationWindow {
      * Enhanced beat indicator drawing function using visual modes.
      */
     private void draw_beat_indicator(DrawingArea area, Cairo.Context cr, int width, int height) {
-        // Get current beat info
-        var beat_info = metronome_engine.get_beat_info();
-        var current_beat_in_bar = beat_info["beat_in_bar"].get_int32();
+        bool is_playing = metronome_engine.is_running || pattern_engine.is_running;
 
         // Calculate animation progress
         animation_progress = calculate_animation_progress();
+
+        int beats_count = metronome_engine.beats_per_bar;
+        if (pattern_engine.is_running && pattern_engine.active_pattern != null) {
+            beats_count = pattern_engine.active_pattern.length_beats;
+        }
 
         // Delegate drawing to current visual mode
         if (current_visual_mode != null) {
             current_visual_mode.draw(
                 cr,
-                metronome_engine.is_running ? current_beat_number : 0,
-                metronome_engine.beats_per_bar,
+                is_playing ? current_beat_number : 0,
+                beats_count,
                 is_downbeat,
                 is_muted,
                 animation_progress,
@@ -1184,14 +1400,7 @@ public class TempoWindow : Adw.ApplicationWindow {
      * Handle countdown completion - show toast notification.
      */
     private void on_countdown_completed() {
-        var toast = new Adw.Toast(_("Practice session completed"));
-        toast.timeout = 3;
-
-        // Get the toast overlay (assuming we're in an Adw.ApplicationWindow)
-        var overlay = this.content as Adw.ToastOverlay;
-        if (overlay != null) {
-            overlay.add_toast(toast);
-        }
+        show_toast(_("Practice session completed"), 3);
     }
 
     /**
@@ -1215,13 +1424,7 @@ public class TempoWindow : Adw.ApplicationWindow {
         }
 
         if (message != "") {
-            var toast = new Adw.Toast(message);
-            toast.timeout = 3;
-
-            var overlay = this.content as Adw.ToastOverlay;
-            if (overlay != null) {
-                overlay.add_toast(toast);
-            }
+            show_toast(message, 3);
         }
     }
 
@@ -1239,19 +1442,12 @@ public class TempoWindow : Adw.ApplicationWindow {
     }
 
     private void on_trainer_target_reached() {
-        var toast = new Adw.Toast(_("Tempo Trainer: Target reached!"));
-        toast.timeout = 3;
-
-        var overlay = this.content as Adw.ToastOverlay;
-        if (overlay != null) {
-            overlay.add_toast(toast);
-        }
+        show_toast(_("Tempo Trainer: Target reached!"), 3);
 
         if (tempo_trainer.auto_stop_at_target) {
-            metronome_engine.stop();
-            play_button.label = _("Start");
-            play_button.add_css_class("suggested-action");
-            play_button.remove_css_class("destructive-action");
+            if (metronome_engine.is_running || pattern_engine.is_running) {
+                on_play_clicked();
+            }
         }
     }
 
@@ -1403,18 +1599,53 @@ public class TempoWindow : Adw.ApplicationWindow {
     }
 
     /**
-     * Handle pattern edit button click
+     * Handle pattern edit button click — open the interactive Pattern Editor dialog.
      */
     private void on_pattern_edit_clicked() {
-        // TODO: Open pattern editor dialog
-        // For now, just show a placeholder message
-        var toast = new Adw.Toast(_("Pattern editor coming soon!"));
-        toast.set_timeout(2);
-
-        var overlay = this.content as Adw.ToastOverlay;
-        if (overlay != null) {
-            overlay.add_toast(toast);
+        // Stop main playback while editing so preview audio doesn't collide
+        if (metronome_engine.is_running || pattern_engine.is_running) {
+            on_play_clicked();
         }
+
+        Tempo.RhythmPattern? initial = null;
+        uint selected = pattern_dropdown.selected;
+        if (selected > 0 && selected < pattern_model.get_n_items()) {
+            string pattern_name = pattern_model.get_string(selected);
+            initial = pattern_library.get_pattern(pattern_name);
+        }
+
+        var editor = new PatternEditorDialog(pattern_library, initial, metronome_engine.bpm);
+        editor.pattern_saved.connect((saved_name) => {
+            refresh_pattern_dropdown(saved_name);
+            show_toast(_("Saved pattern \"%s\"").printf(saved_name), 3);
+        });
+        editor.pattern_deleted.connect((deleted_name) => {
+            refresh_pattern_dropdown(null);
+            show_toast(_("Deleted pattern \"%s\"").printf(deleted_name), 3);
+        });
+        editor.present(this);
+    }
+
+    /**
+     * Rebuild the pattern dropdown from the library and optionally select a pattern by name.
+     */
+    private void refresh_pattern_dropdown(string? select_name) {
+        pattern_model = new Gtk.StringList(null);
+        pattern_model.append(_("None"));
+
+        var patterns = pattern_library.get_all_patterns();
+        uint select_idx = 0;
+        uint idx = 1;
+        foreach (var pattern in patterns) {
+            pattern_model.append(pattern.name);
+            if (select_name != null && pattern.name == select_name) {
+                select_idx = idx;
+            }
+            idx++;
+        }
+
+        pattern_dropdown.model = pattern_model;
+        pattern_dropdown.selected = select_idx;
     }
 
     /**
@@ -1462,9 +1693,6 @@ public class TempoWindow : Adw.ApplicationWindow {
 
         // Switch to simple beats mode
         current_mode = MetronomeMode.SIMPLE_BEATS;
-
-        // Disable edit button
-        pattern_edit_button.sensitive = false;
 
         // Restart if was running
         if (was_running) {

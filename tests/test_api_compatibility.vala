@@ -114,7 +114,7 @@ private static void test_tap_tempo_api_compatibility() {
     Thread.usleep(500000); // 0.5 seconds
     var bpm2 = test_tap_tempo.tap();
     assert(bpm2 != null); // Second tap should return BPM
-    assert(bpm2 >= 40 && bpm2 <= 240); // Within valid range
+    assert(bpm2 >= 20 && bpm2 <= 300); // Within valid range
     
     // Test reset() method
     test_tap_tempo.reset();
@@ -139,14 +139,14 @@ private static void test_signal_callback_compatibility() {
     bool received_downbeat = false;
     
     // This syntax should work for UI integration
-    ulong signal_id = test_engine.beat_occurred.connect((beat, is_downbeat) => {
+    ulong signal_id = test_engine.beat_occurred.connect((beat, is_downbeat, is_muted) => {
         signal_received = true;
         received_beat = beat;
         received_downbeat = is_downbeat;
     });
     
     // Test manual signal emission (for testing purposes)
-    test_engine.beat_occurred(5, true);
+    test_engine.beat_occurred(5, true, false);
     
     assert(signal_received);
     assert(received_beat == 5);
@@ -157,7 +157,7 @@ private static void test_signal_callback_compatibility() {
     
     // Reset flags and test that signal no longer fires
     signal_received = false;
-    test_engine.beat_occurred(6, false);
+    test_engine.beat_occurred(6, false, false);
     assert(!signal_received); // Should not have received signal
     
     teardown_engine_test();
@@ -171,17 +171,17 @@ private static void test_error_handling_compatibility() {
     
     // Test BPM validation errors (matches Python ValueError)
     try {
-        test_engine.set_tempo(39); // Below minimum
+        test_engine.set_tempo(19); // Below minimum
         assert_not_reached();
     } catch (MetronomeError e) {
         assert(e is MetronomeError.INVALID_BPM);
         // Error message should be descriptive
-        assert(e.message.contains("40"));
-        assert(e.message.contains("240"));
+        assert(e.message.contains("20"));
+        assert(e.message.contains("300"));
     }
     
     try {
-        test_engine.set_tempo(241); // Above maximum
+        test_engine.set_tempo(301); // Above maximum
         assert_not_reached();
     } catch (MetronomeError e) {
         assert(e is MetronomeError.INVALID_BPM);
@@ -246,7 +246,7 @@ private static void test_ui_integration_patterns() {
     var downbeat_count = 0;
     
     // Connect signal like UI would
-    test_engine.beat_occurred.connect((beat, is_downbeat) => {
+    test_engine.beat_occurred.connect((beat, is_downbeat, is_muted) => {
         beat_count++;
         if (is_downbeat) {
             downbeat_count++;
@@ -325,6 +325,8 @@ private static void test_performance_characteristics() {
  * Main test runner
  */
 public static int main(string[] args) {
+    Environment.set_variable("TEMPO_AUDIO_SINK", "fakesink", true);
+    Gst.init(ref args);
     Test.init(ref args);
     
     Test.add_func("/api/metronome_engine_compatibility", test_metronome_engine_api_compatibility);

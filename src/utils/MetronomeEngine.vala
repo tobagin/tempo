@@ -1,8 +1,9 @@
 /**
  * Precision timing engine for the metronome application.
  *
- * This module provides the core timing functionality with sub-millisecond accuracy
- * using absolute time references to prevent drift and jitter.
+ * Uses a sample-accurate audio-clock mixer (44100 Hz) to eliminate main-loop
+ * jitter and high-BPM click cut-offs, with automatic fallback to monotonic
+ * GLib.Timeout scheduling in visual-only mode.
  */
 
 using GLib;
@@ -20,91 +21,522 @@ public errordomain MetronomeError {
  * Subdivision modes for metronome timing.
  */
 public enum SubdivisionMode {
-    NONE = 0,      // No subdivisions (current behavior)
-    EIGHTH = 2,    // 2 per beat (eighth notes)
+    NONE = 0,      // No subdivisions
+    EIGHTH = 2,    // 2 per beat (eighth notes, supports swing)
     SIXTEENTH = 4, // 4 per beat (sixteenth notes)
     TRIPLET = 3    // 3 per beat (triplet feel)
 }
 
 /**
+ * Per-beat accent level within a measure.
+ */
+public enum BeatAccent {
+    REGULAR = 0,
+    STRONG = 1,
+    MUTED = 2;
+
+    public BeatAccent next() {
+        switch (this) {
+            case STRONG:
+                return REGULAR;
+            case REGULAR:
+                return MUTED;
+            case MUTED:
+            default:
+                return STRONG;
+        }
+    }
+
+    public string to_code() {
+        switch (this) {
+            case STRONG:
+                return "S";
+            case MUTED:
+                return "M";
+            case REGULAR:
+            default:
+                return "R";
+        }
+    }
+
+    public static BeatAccent from_code(string code) {
+        switch (code.strip().up()) {
+            case "S":
+                return STRONG;
+            case "M":
+                return MUTED;
+            case "R":
+            default:
+                return REGULAR;
+        }
+    }
+}
+
+/**
  * High-precision metronome timing engine.
- * 
- * Uses absolute time references with GLib.get_monotonic_time() to prevent
- * timing drift and jitter. Integrates with the GTK main loop using GLib.Timeout.
+ *
+ * Schedules beats, subdivisions (with optional swing), per-beat accents,
+ * mute patterns, and count-in bars directly on the audio sample clock.
  */
 public class MetronomeEngine : GLib.Object {
-    
-    // Properties matching Python implementation
+    public const int MIN_BPM = 20;
+    public const int MAX_BPM = 300;
+    public const double MIN_SWING = 0.50;
+    public const double MAX_SWING = 0.75;
+
+    // Core metronome properties
     public int bpm { get; set; default = 120; }
     public int beats_per_bar { get; set; default = 4; }
     public int beat_value { get; set; default = 4; }
     public bool is_running { get; private set; default = false; }
     public int current_beat { get; set; default = 0; }
 
-    // Subdivision properties
+    // Subdivision & swing properties
     public SubdivisionMode subdivision_mode { get; set; default = SubdivisionMode.NONE; }
     public double subdivision_volume { get; set; default = 0.5; }
+    public double swing_ratio { get; set; default = 0.50; }
+
+    // Count-in properties
+    public int count_in_bars { get; set; default = 0; }
+    public bool is_counting_in { get; private set; default = false; }
 
     // Mute pattern properties
     public bool mute_enabled { get; set; default = false; }
     public Tempo.MutePattern? mute_pattern { get; set; default = null; }
 
-    // Signal for beat events (replaces Python callback)
+    // Signals
     public signal void beat_occurred(int beat_number, bool is_downbeat, bool is_muted);
-
-    // Signal for subdivision events
     public signal void subdivision_occurred(int beat_number, int subdivision_index, int subdivisions_per_beat);
-    
-    // Private timing state
-    private uint timeout_id = 0;
-    private int64 next_beat_time = 0;
-    private double beat_duration = 0.5; // 120 BPM = 0.5 seconds per beat
-
-    // Subdivision timing state
-    private int subdivisions_per_beat = 1;
-    private int64 next_subdivision_time = 0;
-    private int current_subdivision_index = 0; // 0 = main beat, 1,2,3... = subdivisions
-
-    // Audio playback elements
-    private Gst.Element? high_sound_player = null;
-    private Gst.Element? low_sound_player = null;
-    private Gst.Element? subdivision_sound_player = null;
-    private GLib.Settings? settings = null;
-    private bool audio_initialized = false;
-
-    // Practice timer integration (optional)
-    private PracticeTimer? practice_timer = null;
-
-    // Signal for audio initialization failure
+    public signal void count_in_beat(int beat_in_bar, int bars_remaining);
+    public signal void beat_accents_changed();
     public signal void audio_system_failed(string error_message);
 
+    // Sample-accurate mixer
+    private Tempo.AudioClickMixer mixer;
+    private bool audio_initialized = false;
+
+    // Pre-resolved sound & volume snapshot (protected by engine_mutex for audio thread safety)
+    private Mutex engine_mutex = Mutex();
+    private Tempo.AudioSample high_sample;
+    private Tempo.AudioSample low_sample;
+    private Tempo.AudioSample sub_sample;
+    private float click_volume_f = 0.8f;
+    private float accent_volume_f = 1.0f;
+    private float sub_volume_f = 0.5f;
+
+    // Per-beat accents (0-indexed: index 0 = beat 1)
+    private BeatAccent[] beat_accents;
+
+    // Audio-clock scheduling state (protected by engine_mutex)
+    private double next_event_frame = 0.0;
+    private int subdivisions_per_beat = 1;
+    private int current_subdivision_index = 0; // 0 = main beat, 1..N-1 = subdivisions
+    private int remaining_count_in_beats = 0;
+    private int count_in_beat_counter = 0;
+    private uint64 session_generation = 0;
+
+    // Fallback monotonic timer state (used only when audio is unavailable)
+    private uint timeout_id = 0;
+    private int64 next_fallback_time_us = 0;
+
+    // Settings and optional practice timer integration
+    private GLib.Settings? settings = null;
+    private PracticeTimer? practice_timer = null;
+
     /**
-     * Creates a new MetronomeEngine with default settings.
+     * Return classical musical tempo marking for a given BPM.
+     */
+    public static string get_tempo_marking(int bpm) {
+        if (bpm < 25) {
+            return _("Larghissimo");
+        } else if (bpm < 40) {
+            return _("Grave");
+        } else if (bpm < 60) {
+            return _("Largo");
+        } else if (bpm < 66) {
+            return _("Larghetto");
+        } else if (bpm < 76) {
+            return _("Adagio");
+        } else if (bpm < 108) {
+            return _("Andante");
+        } else if (bpm < 120) {
+            return _("Moderato");
+        } else if (bpm < 132) {
+            return _("Allegretto");
+        } else if (bpm < 168) {
+            return _("Allegro");
+        } else if (bpm < 184) {
+            return _("Vivace");
+        } else if (bpm < 208) {
+            return _("Presto");
+        } else {
+            return _("Prestissimo");
+        }
+    }
+
+    /**
+     * Creates a new MetronomeEngine.
      */
     public MetronomeEngine() {
-        // Connect property change notifications
-        this.notify["bpm"].connect(() => {
-            this.beat_duration = calculate_beat_duration();
+        mixer = new Tempo.AudioClickMixer();
+        audio_initialized = mixer.is_audio_available();
+
+        // Initialize default samples immediately
+        high_sample = mixer.get_builtin_sample("default", true);
+        low_sample = mixer.get_builtin_sample("default", false);
+        sub_sample = mixer.get_builtin_sample("default", false);
+
+        // Default accents for 4/4: beat 1 = STRONG, rest = REGULAR
+        beat_accents = create_default_accents(beats_per_bar);
+
+        this.notify["beats-per-bar"].connect(() => {
+            resize_beat_accents(beats_per_bar);
         });
 
-        this.notify["beat_value"].connect(() => {
-            this.beat_duration = calculate_beat_duration();
-        });
-
-        this.notify["subdivision_mode"].connect(() => {
-            update_subdivisions_per_beat();
-            // If metronome is running, reset to main beat on next cycle
+        this.notify["subdivision-mode"].connect(() => {
+            engine_mutex.lock();
+            update_subdivisions_per_beat_locked();
             if (is_running) {
                 current_subdivision_index = 0;
             }
+            engine_mutex.unlock();
         });
 
-        // Initialize beat duration and subdivisions
-        this.beat_duration = calculate_beat_duration();
-        update_subdivisions_per_beat();
+        this.notify["subdivision-volume"].connect(() => {
+            engine_mutex.lock();
+            sub_volume_f = (float)subdivision_volume.clamp(0.0, 1.0);
+            engine_mutex.unlock();
+        });
 
-        // Initialize audio
-        initialize_audio();
+        this.notify["swing-ratio"].connect(() => {
+            double clamped = swing_ratio.clamp(MIN_SWING, MAX_SWING);
+            if (Math.fabs(clamped - swing_ratio) > 0.0001) {
+                swing_ratio = clamped;
+            }
+        });
+
+        this.notify["count-in-bars"].connect(() => {
+            int clamped = count_in_bars.clamp(0, 2);
+            if (clamped != count_in_bars) {
+                count_in_bars = clamped;
+            }
+        });
+
+        engine_mutex.lock();
+        update_subdivisions_per_beat_locked();
+        engine_mutex.unlock();
+
+        initialize_settings_and_audio();
+    }
+
+    /**
+     * Access the underlying AudioClickMixer (useful for tests & shared audio inspection).
+     */
+    public Tempo.AudioClickMixer get_mixer() {
+        return mixer;
+    }
+
+    /**
+     * Initialize GSettings bindings if the schema is installed, and load sound samples.
+     */
+    private void initialize_settings_and_audio() {
+        var schema_source = SettingsSchemaSource.get_default();
+        if (schema_source != null && schema_source.lookup(Config.APP_ID, true) != null) {
+            settings = new GLib.Settings(Config.APP_ID);
+            bind_settings();
+            refresh_audio_config();
+        } else {
+            // Headless unit test without compiled schema
+            click_volume_f = 0.8f;
+            accent_volume_f = 1.0f;
+            sub_volume_f = (float)subdivision_volume.clamp(0.0, 1.0);
+        }
+
+        if (!audio_initialized) {
+            audio_system_failed("Failed to initialize GStreamer audio output.");
+        }
+    }
+
+    /**
+     * Bind relevant GSettings keys to MetronomeEngine.
+     */
+    private void bind_settings() {
+        if (settings == null) {
+            return;
+        }
+
+        // Subdivision mode
+        int mode_value = settings.get_int("subdivision-mode");
+        subdivision_mode = int_to_subdivision_mode(mode_value);
+
+        // Subdivision volume
+        subdivision_volume = settings.get_double("subdivision-volume").clamp(0.0, 1.0);
+
+        // Optional newer keys (guarded with schema check for safety)
+        var schema = settings.settings_schema;
+        if (schema != null && schema.has_key("swing-ratio")) {
+            swing_ratio = settings.get_double("swing-ratio").clamp(MIN_SWING, MAX_SWING);
+        }
+        if (schema != null && schema.has_key("count-in-bars")) {
+            count_in_bars = settings.get_int("count-in-bars").clamp(0, 2);
+        }
+        if (schema != null && schema.has_key("beat-accents")) {
+            string saved_accents = settings.get_string("beat-accents");
+            if (saved_accents.strip().length > 0) {
+                load_beat_accents_string(saved_accents, false);
+            }
+        }
+
+        settings.changed.connect((key) => {
+            switch (key) {
+                case "subdivision-mode":
+                    subdivision_mode = int_to_subdivision_mode(settings.get_int("subdivision-mode"));
+                    break;
+                case "subdivision-volume":
+                    subdivision_volume = settings.get_double("subdivision-volume").clamp(0.0, 1.0);
+                    break;
+                case "swing-ratio":
+                    swing_ratio = settings.get_double("swing-ratio").clamp(MIN_SWING, MAX_SWING);
+                    break;
+                case "count-in-bars":
+                    count_in_bars = settings.get_int("count-in-bars").clamp(0, 2);
+                    break;
+                case "beat-accents":
+                    string str = settings.get_string("beat-accents");
+                    if (str != get_beat_accents_string()) {
+                        load_beat_accents_string(str, false);
+                    }
+                    break;
+                case "click-volume":
+                case "accent-volume":
+                case "high-sound-type":
+                case "low-sound-type":
+                case "subdivision-sound-type":
+                case "use-custom-sounds":
+                case "high-sound-path":
+                case "low-sound-path":
+                    refresh_audio_config();
+                    break;
+            }
+        });
+
+        this.notify["subdivision-mode"].connect(() => {
+            if (settings != null && settings.get_int("subdivision-mode") != (int)subdivision_mode) {
+                settings.set_int("subdivision-mode", (int)subdivision_mode);
+            }
+        });
+
+        this.notify["subdivision-volume"].connect(() => {
+            if (settings != null && Math.fabs(settings.get_double("subdivision-volume") - subdivision_volume) > 0.005) {
+                settings.set_double("subdivision-volume", subdivision_volume);
+            }
+        });
+    }
+
+    private static SubdivisionMode int_to_subdivision_mode(int mode_value) {
+        switch (mode_value) {
+            case 2:
+                return SubdivisionMode.EIGHTH;
+            case 3:
+                return SubdivisionMode.TRIPLET;
+            case 4:
+                return SubdivisionMode.SIXTEENTH;
+            default:
+                return SubdivisionMode.NONE;
+        }
+    }
+
+    /**
+     * Refresh pre-decoded samples and volume levels from GSettings.
+     * Safe to call on the main thread while playing.
+     */
+    public void refresh_audio_config() {
+        if (settings == null) {
+            return;
+        }
+
+        float new_click_vol = (float)settings.get_double("click-volume").clamp(0.0, 1.0);
+        float new_accent_vol = (float)settings.get_double("accent-volume").clamp(0.0, 1.0);
+        float new_sub_vol = (float)settings.get_double("subdivision-volume").clamp(0.0, 1.0);
+
+        bool use_custom = settings.get_boolean("use-custom-sounds");
+        Tempo.AudioSample? new_high = null;
+        Tempo.AudioSample? new_low = null;
+
+        if (use_custom) {
+            string custom_high = settings.get_string("high-sound-path");
+            if (custom_high != null && custom_high != "") {
+                new_high = mixer.load_custom_sample(custom_high);
+                if (new_high == null) {
+                    warning("Invalid custom high sound path, falling back to built-in: %s", custom_high);
+                    settings.set_string("high-sound-path", "");
+                }
+            }
+
+            string custom_low = settings.get_string("low-sound-path");
+            if (custom_low != null && custom_low != "") {
+                new_low = mixer.load_custom_sample(custom_low);
+                if (new_low == null) {
+                    warning("Invalid custom low sound path, falling back to built-in: %s", custom_low);
+                    settings.set_string("low-sound-path", "");
+                }
+            }
+        }
+
+        if (new_high == null) {
+            new_high = mixer.get_builtin_sample(settings.get_string("high-sound-type"), true);
+        }
+        if (new_low == null) {
+            new_low = mixer.get_builtin_sample(settings.get_string("low-sound-type"), false);
+        }
+
+        string sub_type = "default";
+        var schema = settings.settings_schema;
+        if (schema != null && schema.has_key("subdivision-sound-type")) {
+            sub_type = settings.get_string("subdivision-sound-type");
+        }
+        var new_sub = mixer.get_builtin_sample(sub_type, false);
+
+        engine_mutex.lock();
+        click_volume_f = new_click_vol;
+        accent_volume_f = new_accent_vol;
+        sub_volume_f = new_sub_vol;
+        high_sample = new_high;
+        low_sample = new_low;
+        sub_sample = new_sub;
+        engine_mutex.unlock();
+    }
+
+    // ========== Per-Beat Accent API ==========
+
+    private static BeatAccent[] create_default_accents(int count) {
+        int n = count.clamp(1, 16);
+        var arr = new BeatAccent[n];
+        for (int i = 0; i < n; i++) {
+            arr[i] = (i == 0) ? BeatAccent.STRONG : BeatAccent.REGULAR;
+        }
+        return arr;
+    }
+
+    private void resize_beat_accents(int new_count) {
+        int n = new_count.clamp(1, 16);
+        engine_mutex.lock();
+        if (beat_accents.length == n) {
+            engine_mutex.unlock();
+            return;
+        }
+        var updated = new BeatAccent[n];
+        for (int i = 0; i < n; i++) {
+            if (i < beat_accents.length) {
+                updated[i] = beat_accents[i];
+            } else {
+                updated[i] = (i == 0) ? BeatAccent.STRONG : BeatAccent.REGULAR;
+            }
+        }
+        beat_accents = (owned)updated;
+        engine_mutex.unlock();
+
+        persist_beat_accents();
+        beat_accents_changed();
+    }
+
+    /**
+     * Get the configured accent for a 1-based beat in the bar.
+     */
+    public BeatAccent get_beat_accent(int beat_in_bar) {
+        engine_mutex.lock();
+        BeatAccent result;
+        if (beat_in_bar >= 1 && beat_in_bar <= beat_accents.length) {
+            result = beat_accents[beat_in_bar - 1];
+        } else {
+            result = (beat_in_bar == 1) ? BeatAccent.STRONG : BeatAccent.REGULAR;
+        }
+        engine_mutex.unlock();
+        return result;
+    }
+
+    /**
+     * Set the accent level for a 1-based beat in the bar.
+     */
+    public void set_beat_accent(int beat_in_bar, BeatAccent accent) {
+        if (beat_in_bar < 1 || beat_in_bar > beats_per_bar) {
+            return;
+        }
+        engine_mutex.lock();
+        if (beat_accents.length != beats_per_bar) {
+            beat_accents = create_default_accents(beats_per_bar);
+        }
+        beat_accents[beat_in_bar - 1] = accent;
+        engine_mutex.unlock();
+
+        persist_beat_accents();
+        beat_accents_changed();
+    }
+
+    /**
+     * Cycle a beat's accent: STRONG -> REGULAR -> MUTED -> STRONG.
+     */
+    public BeatAccent cycle_beat_accent(int beat_in_bar) {
+        var next = get_beat_accent(beat_in_bar).next();
+        set_beat_accent(beat_in_bar, next);
+        return next;
+    }
+
+    /**
+     * Reset all beat accents to default (beat 1 = STRONG, others = REGULAR).
+     */
+    public void reset_beat_accents() {
+        engine_mutex.lock();
+        beat_accents = create_default_accents(beats_per_bar);
+        engine_mutex.unlock();
+
+        persist_beat_accents();
+        beat_accents_changed();
+    }
+
+    /**
+     * Serialize per-beat accents as a comma-separated string (e.g., "S,R,R,R").
+     */
+    public string get_beat_accents_string() {
+        engine_mutex.lock();
+        var parts = new string[beat_accents.length];
+        for (int i = 0; i < beat_accents.length; i++) {
+            parts[i] = beat_accents[i].to_code();
+        }
+        engine_mutex.unlock();
+        return string.joinv(",", parts);
+    }
+
+    /**
+     * Parse and apply a serialized beat accents string (e.g., "S,R,M,R").
+     */
+    public void load_beat_accents_string(string serialized, bool persist = true) {
+        string[] parts = serialized.split(",");
+        int n = beats_per_bar.clamp(1, 16);
+        var arr = create_default_accents(n);
+        for (int i = 0; i < n && i < parts.length; i++) {
+            if (parts[i].strip().length > 0) {
+                arr[i] = BeatAccent.from_code(parts[i]);
+            }
+        }
+        engine_mutex.lock();
+        beat_accents = (owned)arr;
+        engine_mutex.unlock();
+
+        if (persist) {
+            persist_beat_accents();
+        }
+        beat_accents_changed();
+    }
+
+    private void persist_beat_accents() {
+        if (settings != null && settings.settings_schema != null &&
+            settings.settings_schema.has_key("beat-accents")) {
+            string s = get_beat_accents_string();
+            if (settings.get_string("beat-accents") != s) {
+                settings.set_string("beat-accents", s);
+            }
+        }
     }
 
     /**
@@ -114,93 +546,110 @@ public class MetronomeEngine : GLib.Object {
         this.practice_timer = timer;
 
         if (this.practice_timer != null) {
-            // Connect auto-stop signal to stop metronome
             this.practice_timer.auto_stop_triggered.connect(() => {
                 this.stop();
             });
         }
     }
-    
+
     /**
-     * Start the metronome.
+     * Check if audio system is available.
+     */
+    public bool is_audio_available() {
+        return audio_initialized;
+    }
+
+    /**
+     * Start the metronome (with instant beat 1 or configured count-in).
      */
     public void start() {
         if (is_running) {
-            return; // Already running
+            return;
         }
 
+        engine_mutex.lock();
         is_running = true;
         current_beat = 0;
-
-        // Initialize timing
-        beat_duration = calculate_beat_duration();
-        update_subdivisions_per_beat();
-
-        // Initialize subdivision state - always start on a main beat
         current_subdivision_index = 0;
-        next_subdivision_time = GLib.get_monotonic_time() + (int64)(beat_duration * 1000000);
+        update_subdivisions_per_beat_locked();
+        remaining_count_in_beats = count_in_bars.clamp(0, 2) * beats_per_bar;
+        count_in_beat_counter = 0;
+        is_counting_in = remaining_count_in_beats > 0;
+        next_event_frame = 0.0; // Instant beat 1!
+        session_generation++;
+        engine_mutex.unlock();
 
-        // Start practice timer if enabled and sync is on
-        if (practice_timer != null && practice_timer.enabled) {
-            if (settings != null && settings.get_boolean("timer-pause-with-metronome")) {
+        if (mute_pattern != null) {
+            mute_pattern.reset();
+        }
+
+        // Start practice timer if enabled, synced, and not waiting on count-in
+        if (!is_counting_in && practice_timer != null && practice_timer.enabled) {
+            if (settings == null || settings.get_boolean("timer-pause-with-metronome")) {
                 practice_timer.start();
             }
         }
 
-        // Start the timing loop
-        schedule_next_click();
+        if (audio_initialized) {
+            bool started = mixer.start_stream((block_start, block_frames) => {
+                process_audio_block(block_start, block_frames);
+            });
+            if (started) {
+                return;
+            }
+            // Fall back to visual-only timing loop if audio stream couldn't start
+            audio_initialized = false;
+        }
+
+        next_fallback_time_us = GLib.get_monotonic_time();
+        schedule_next_fallback_click();
     }
-    
+
     /**
      * Stop the metronome.
      */
     public void stop() {
         if (!is_running) {
-            return; // Already stopped
+            return;
         }
 
+        engine_mutex.lock();
         is_running = false;
-
-        // Reset subdivision state
+        is_counting_in = false;
+        remaining_count_in_beats = 0;
+        count_in_beat_counter = 0;
         current_subdivision_index = 0;
+        session_generation++;
+        engine_mutex.unlock();
 
-        // Pause practice timer if enabled and sync is on
-        if (practice_timer != null && practice_timer.enabled) {
-            if (settings != null && settings.get_boolean("timer-pause-with-metronome")) {
-                practice_timer.pause();
-            }
-        }
+        mixer.stop_stream();
 
-        // Remove timeout source
         if (timeout_id != 0) {
             Source.remove(timeout_id);
             timeout_id = 0;
         }
+
+        if (practice_timer != null && practice_timer.enabled) {
+            if (settings == null || settings.get_boolean("timer-pause-with-metronome")) {
+                practice_timer.pause();
+            }
+        }
     }
-    
+
     /**
-     * Set the tempo in beats per minute.
-     * 
-     * @param new_bpm Beats per minute (40-240)
-     * @throws MetronomeError.INVALID_BPM if BPM is out of range
+     * Set the tempo in beats per minute (20-300).
      */
     public void set_tempo(int new_bpm) throws MetronomeError {
-        if (new_bpm < 40 || new_bpm > 240) {
+        if (new_bpm < MIN_BPM || new_bpm > MAX_BPM) {
             throw new MetronomeError.INVALID_BPM(
-                _("BPM must be between 40 and 240, got %d").printf(new_bpm)
+                _("BPM must be between %d and %d, got %d").printf(MIN_BPM, MAX_BPM, new_bpm)
             );
         }
-        
         bpm = new_bpm;
-        beat_duration = calculate_beat_duration();
     }
-    
+
     /**
      * Set the time signature.
-     * 
-     * @param numerator Beats per bar (1-16)
-     * @param denominator Note value (2, 4, 8, 16)
-     * @throws MetronomeError.INVALID_TIME_SIGNATURE if values are invalid
      */
     public void set_time_signature(int numerator, int denominator) throws MetronomeError {
         if (numerator < 1 || numerator > 16) {
@@ -208,192 +657,327 @@ public class MetronomeEngine : GLib.Object {
                 _("Time signature numerator must be 1-16, got %d").printf(numerator)
             );
         }
-        
+
         if (!(denominator == 2 || denominator == 4 || denominator == 8 || denominator == 16)) {
             throw new MetronomeError.INVALID_TIME_SIGNATURE(
                 _("Time signature denominator must be 2, 4, 8, or 16, got %d").printf(denominator)
             );
         }
-        
+
         beats_per_bar = numerator;
         beat_value = denominator;
     }
-    
+
     /**
      * Reset the beat counter to 0.
      */
     public void reset_beat_counter() {
+        engine_mutex.lock();
         current_beat = 0;
         current_subdivision_index = 0;
+        engine_mutex.unlock();
     }
-    
+
     /**
      * Get current beat information.
-     * 
-     * @return HashTable with beat information matching Python dict
      */
     public HashTable<string, Variant> get_beat_info() {
         var info = new HashTable<string, Variant>(str_hash, str_equal);
-        
+
         info["current_beat"] = new Variant.int32(current_beat);
         info["beats_per_bar"] = new Variant.int32(beats_per_bar);
-        
-        // Calculate beat in bar: 1-based, cycles from 1 to beats_per_bar
+
         int beat_in_bar;
         if (current_beat == 0) {
-            beat_in_bar = 1; // Before first beat, show 1
+            beat_in_bar = 1;
         } else {
             beat_in_bar = ((current_beat - 1) % beats_per_bar) + 1;
         }
-        
+
         info["beat_in_bar"] = new Variant.int32(beat_in_bar);
         info["is_downbeat"] = new Variant.boolean(beat_in_bar == 1);
         info["is_running"] = new Variant.boolean(is_running);
         info["bpm"] = new Variant.int32(bpm);
         info["time_signature"] = new Variant.string("%d/%d".printf(beats_per_bar, beat_value));
-        
+        info["is_counting_in"] = new Variant.boolean(is_counting_in);
+
         return info;
     }
-    
+
     /**
-     * Schedule the next click (beat or subdivision) using GLib.Timeout.
+     * Calculate beat duration in seconds based on BPM and time signature denominator.
      */
-    private void schedule_next_click() {
+    public double calculate_beat_duration() {
+        double quarter_note_duration = 60.0 / (double)bpm;
+        double multiplier = 4.0 / (double)beat_value;
+        return quarter_note_duration * multiplier;
+    }
+
+    /**
+     * Calculate the duration (in seconds) from subdivision_idx to the next tick,
+     * applying swing_ratio when SubdivisionMode.EIGHTH is active.
+     */
+    public double calculate_step_duration_seconds(int subdivision_idx) {
+        double beat_dur = calculate_beat_duration();
+        if (subdivision_mode == SubdivisionMode.NONE) {
+            return beat_dur;
+        }
+        if (subdivision_mode == SubdivisionMode.EIGHTH) {
+            double ratio = swing_ratio.clamp(MIN_SWING, MAX_SWING);
+            return (subdivision_idx == 0) ? (beat_dur * ratio) : (beat_dur * (1.0 - ratio));
+        }
+        if (subdivision_mode == SubdivisionMode.TRIPLET) {
+            return beat_dur / 3.0;
+        }
+        return beat_dur / 4.0;
+    }
+
+    /**
+     * Sample-accurate audio block processor.
+     * Schedules all beats/subdivisions falling in [block_start_frame, block_start_frame + block_frames)
+     * directly into the AudioClickMixer and dispatches UI signals on the main loop.
+     */
+    public void process_audio_block(int64 block_start_frame, int block_frames) {
+        int64 block_end_frame = block_start_frame + block_frames;
+
+        engine_mutex.lock();
+        if (!is_running) {
+            engine_mutex.unlock();
+            return;
+        }
+
+        uint64 gen = session_generation;
+
+        while (next_event_frame < (double)block_end_frame) {
+            int offset = (int)Math.round(next_event_frame - (double)block_start_frame);
+            if (offset < 0) {
+                offset = 0;
+            }
+            if (offset >= block_frames) {
+                break;
+            }
+
+            // Count-in mode: play main beats only, no subdivisions, no timer/trainer
+            if (remaining_count_in_beats > 0) {
+                int bpb = beats_per_bar;
+                int beat_in_bar = (count_in_beat_counter % bpb) + 1;
+                int bars_left = (remaining_count_in_beats + bpb - 1) / bpb;
+                bool downbeat = (beat_in_bar == 1);
+
+                var sample = downbeat ? high_sample : low_sample;
+                float gain = downbeat ? accent_volume_f : click_volume_f;
+                mixer.trigger_at_offset(offset, sample, gain);
+
+                count_in_beat_counter++;
+                remaining_count_in_beats--;
+                bool finished_count_in = (remaining_count_in_beats == 0);
+                if (finished_count_in) {
+                    is_counting_in = false;
+                }
+
+                double step_frames = calculate_beat_duration() * (double)Tempo.AudioClickMixer.SAMPLE_RATE;
+                next_event_frame += step_frames;
+
+                int cb_beat = beat_in_bar;
+                int cb_bars = bars_left;
+                bool start_timer_after = finished_count_in;
+                Idle.add(() => {
+                    if (session_generation != gen || !is_running) {
+                        return false;
+                    }
+                    count_in_beat(cb_beat, cb_bars);
+                    if (start_timer_after && practice_timer != null && practice_timer.enabled) {
+                        if (settings == null || settings.get_boolean("timer-pause-with-metronome")) {
+                            practice_timer.start();
+                        }
+                    }
+                    return false;
+                });
+                continue;
+            }
+
+            // Normal playback (main beat or subdivision)
+            bool is_main_beat = (current_subdivision_index == 0);
+            int sub_idx = current_subdivision_index;
+            int sub_count = subdivisions_per_beat;
+
+            if (is_main_beat) {
+                current_beat++;
+                int bpb = beats_per_bar;
+                int beat_num = current_beat;
+                int beat_in_bar = ((beat_num - 1) % bpb) + 1;
+
+                // Determine accent from per-beat accent array
+                BeatAccent accent = (beat_in_bar >= 1 && beat_in_bar <= beat_accents.length)
+                    ? beat_accents[beat_in_bar - 1]
+                    : ((beat_in_bar == 1) ? BeatAccent.STRONG : BeatAccent.REGULAR);
+
+                bool pattern_muted = should_mute_beat_locked(beat_num, bpb);
+                bool muted = (accent == BeatAccent.MUTED) || pattern_muted;
+                bool accented = (accent == BeatAccent.STRONG);
+
+                if (!muted) {
+                    var sample = accented ? high_sample : low_sample;
+                    float gain = accented ? accent_volume_f : click_volume_f;
+                    mixer.trigger_at_offset(offset, sample, gain);
+                }
+
+                int cb_beat_num = beat_num;
+                int cb_beat_in_bar = beat_in_bar;
+                int cb_bpb = bpb;
+                bool cb_accented = accented;
+                bool cb_muted = muted;
+                Idle.add(() => {
+                    if (session_generation != gen || !is_running) {
+                        return false;
+                    }
+                    if (practice_timer != null && practice_timer.enabled) {
+                        practice_timer.on_beat_occurred(cb_beat_in_bar, cb_bpb);
+                    }
+                    beat_occurred(cb_beat_num, cb_accented, cb_muted);
+                    return false;
+                });
+            } else {
+                // Subdivision click
+                int beat_num = current_beat;
+                int bpb = beats_per_bar;
+                int beat_in_bar = ((beat_num - 1) % bpb) + 1;
+                BeatAccent accent = (beat_in_bar >= 1 && beat_in_bar <= beat_accents.length)
+                    ? beat_accents[beat_in_bar - 1]
+                    : BeatAccent.REGULAR;
+
+                // Respect per-beat mute on subdivisions too
+                if (accent != BeatAccent.MUTED) {
+                    float gain = click_volume_f * sub_volume_f;
+                    mixer.trigger_at_offset(offset, sub_sample, gain);
+                }
+
+                int cb_beat_num = beat_num;
+                int cb_sub_idx = sub_idx;
+                int cb_sub_count = sub_count;
+                Idle.add(() => {
+                    if (session_generation != gen || !is_running) {
+                        return false;
+                    }
+                    subdivision_occurred(cb_beat_num, cb_sub_idx, cb_sub_count);
+                    return false;
+                });
+            }
+
+            double step_sec = calculate_step_duration_seconds(sub_idx);
+            next_event_frame += step_sec * (double)Tempo.AudioClickMixer.SAMPLE_RATE;
+
+            current_subdivision_index++;
+            if (current_subdivision_index >= subdivisions_per_beat) {
+                current_subdivision_index = 0;
+            }
+        }
+
+        engine_mutex.unlock();
+    }
+
+    /**
+     * Prepare deterministic audio-block simulation for unit tests without starting GStreamer.
+     */
+    public void begin_test_simulation() {
+        engine_mutex.lock();
+        is_running = true;
+        current_beat = 0;
+        current_subdivision_index = 0;
+        update_subdivisions_per_beat_locked();
+        remaining_count_in_beats = count_in_bars.clamp(0, 2) * beats_per_bar;
+        count_in_beat_counter = 0;
+        is_counting_in = remaining_count_in_beats > 0;
+        next_event_frame = 0.0;
+        session_generation++;
+        engine_mutex.unlock();
+    }
+
+    /**
+     * Visual-only fallback scheduler when no GStreamer audio output is available.
+     */
+    private void schedule_next_fallback_click() {
         if (!is_running) {
             return;
         }
 
-        int64 current_time = GLib.get_monotonic_time();
-        int64 wait_time_us = next_subdivision_time - current_time;
+        int64 now = GLib.get_monotonic_time();
+        int64 wait_us = next_fallback_time_us - now;
+        int64 beat_us = (int64)(calculate_beat_duration() * 1000000.0);
 
-        // Check if we're too far behind (e.g., after system sleep)
-        if (wait_time_us < -((int64)(beat_duration * 1000000))) {
-            // Reset timing to current time
-            next_subdivision_time = current_time + (int64)(beat_duration * 1000000);
-            wait_time_us = (int64)(beat_duration * 1000000);
-            current_subdivision_index = 0; // Reset to main beat
+        if (wait_us < -beat_us) {
+            next_fallback_time_us = now;
+            wait_us = 0;
+            current_subdivision_index = 0;
         }
 
-        // Convert microseconds to milliseconds for GLib.Timeout
-        uint wait_time_ms = (uint)int64.max(1, wait_time_us / 1000);
-
-        timeout_id = Timeout.add(wait_time_ms, () => {
-            return on_click_timeout();
-        });
+        uint wait_ms = (wait_us <= 0) ? 1 : (uint)(wait_us / 1000);
+        timeout_id = Timeout.add(wait_ms, on_fallback_timeout);
     }
-    
-    /**
-     * Handle click timeout - emit signal and schedule next click (beat or subdivision).
-     *
-     * @return false to remove the timeout source
-     */
-    private bool on_click_timeout() {
-        if (!is_running) {
-            timeout_id = 0;
-            return false; // Remove timeout
-        }
 
-        // Determine if this is a main beat or subdivision
-        bool is_main_beat = (current_subdivision_index == 0);
-
-        if (is_main_beat) {
-            // This is a main beat
-            current_beat++;
-
-            // Determine if this is a downbeat
-            bool is_downbeat = (current_beat % beats_per_bar) == 1;
-
-            // Calculate beat in bar (1-based)
-            int beat_in_bar = ((current_beat - 1) % beats_per_bar) + 1;
-
-            // Notify practice timer about beat occurrence
-            if (practice_timer != null && practice_timer.enabled) {
-                practice_timer.on_beat_occurred(beat_in_bar, beats_per_bar);
-            }
-
-            // Determine if this beat should be muted
-            bool is_muted = should_mute_current_beat();
-
-            // Play main beat sound only if not muted
-            if (!is_muted) {
-                play_click_sound(is_downbeat);
-            }
-
-            // Emit beat signal (always emit, even if muted)
-            beat_occurred(current_beat, is_downbeat, is_muted);
-        } else {
-            // This is a subdivision
-            play_subdivision_click();
-
-            // Emit subdivision signal
-            subdivision_occurred(current_beat, current_subdivision_index, subdivisions_per_beat);
-        }
-
-        // Advance to next subdivision
-        current_subdivision_index++;
-        if (current_subdivision_index >= subdivisions_per_beat) {
-            current_subdivision_index = 0; // Next click will be a main beat
-        }
-
-        // Calculate next click time (absolute time to prevent drift)
-        double click_duration = calculate_subdivision_duration();
-        next_subdivision_time += (int64)(click_duration * 1000000);
-
-        // Update beat duration if tempo or time signature changed
-        double new_duration = calculate_beat_duration();
-        if (Math.fabs(new_duration - beat_duration) > 0.001) { // 1ms tolerance
-            beat_duration = new_duration;
-        }
-
-        // Schedule next click
-        schedule_next_click();
-
-        // Remove this timeout (we created a new one)
+    private bool on_fallback_timeout() {
         timeout_id = 0;
-        return false;
-    }
-
-    /**
-     * Determine if the current beat should be muted.
-     *
-     * @return true if beat should be muted (silent), false otherwise
-     */
-    private bool should_mute_current_beat() {
-        if (!mute_enabled || mute_pattern == null) {
+        if (!is_running) {
             return false;
         }
 
-        return mute_pattern.should_mute_beat(current_beat, beats_per_bar);
-    }
-    
-    /**
-     * Calculate the duration for a single subdivision based on current mode.
-     *
-     * @return Subdivision duration in seconds
-     */
-    private double calculate_subdivision_duration() {
-        if (subdivision_mode == SubdivisionMode.NONE) {
-            return beat_duration;
+        if (remaining_count_in_beats > 0) {
+            int bpb = beats_per_bar;
+            int beat_in_bar = (count_in_beat_counter % bpb) + 1;
+            int bars_left = (remaining_count_in_beats + bpb - 1) / bpb;
+            count_in_beat_counter++;
+            remaining_count_in_beats--;
+            if (remaining_count_in_beats == 0) {
+                is_counting_in = false;
+                if (practice_timer != null && practice_timer.enabled) {
+                    if (settings == null || settings.get_boolean("timer-pause-with-metronome")) {
+                        practice_timer.start();
+                    }
+                }
+            }
+            count_in_beat(beat_in_bar, bars_left);
+            next_fallback_time_us += (int64)(calculate_beat_duration() * 1000000.0);
+            schedule_next_fallback_click();
+            return false;
         }
 
-        // Calculate duration per subdivision based on mode
-        if (subdivision_mode == SubdivisionMode.TRIPLET) {
-            // Triplets: divide beat into 3 equal parts
-            return beat_duration / 3.0;
+        int sub_idx = current_subdivision_index;
+        if (sub_idx == 0) {
+            current_beat++;
+            int bpb = beats_per_bar;
+            int beat_in_bar = ((current_beat - 1) % bpb) + 1;
+            var accent = get_beat_accent(beat_in_bar);
+            bool muted = (accent == BeatAccent.MUTED) || should_mute_beat_locked(current_beat, bpb);
+            bool accented = (accent == BeatAccent.STRONG);
+
+            if (practice_timer != null && practice_timer.enabled) {
+                practice_timer.on_beat_occurred(beat_in_bar, bpb);
+            }
+            beat_occurred(current_beat, accented, muted);
         } else {
-            // Eighths (2) or Sixteenths (4): divide evenly
-            return beat_duration / (double)subdivisions_per_beat;
+            subdivision_occurred(current_beat, sub_idx, subdivisions_per_beat);
         }
+
+        next_fallback_time_us += (int64)(calculate_step_duration_seconds(sub_idx) * 1000000.0);
+
+        current_subdivision_index++;
+        if (current_subdivision_index >= subdivisions_per_beat) {
+            current_subdivision_index = 0;
+        }
+
+        schedule_next_fallback_click();
+        return false;
     }
 
-    /**
-     * Update the subdivisions_per_beat value based on current subdivision_mode.
-     */
-    private void update_subdivisions_per_beat() {
+    private bool should_mute_beat_locked(int beat_num, int bpb) {
+        if (!mute_enabled || mute_pattern == null) {
+            return false;
+        }
+        return mute_pattern.should_mute_beat(beat_num, bpb);
+    }
+
+    private void update_subdivisions_per_beat_locked() {
         switch (subdivision_mode) {
-            case SubdivisionMode.NONE:
-                subdivisions_per_beat = 1;
-                break;
             case SubdivisionMode.EIGHTH:
                 subdivisions_per_beat = 2;
                 break;
@@ -403,402 +987,10 @@ public class MetronomeEngine : GLib.Object {
             case SubdivisionMode.SIXTEENTH:
                 subdivisions_per_beat = 4;
                 break;
+            case SubdivisionMode.NONE:
             default:
                 subdivisions_per_beat = 1;
                 break;
         }
-    }
-
-    /**
-     * Initialize audio system.
-     */
-    private void initialize_audio() {
-        try {
-            settings = new GLib.Settings(Config.APP_ID);
-
-            // Bind subdivision settings
-            bind_subdivision_settings();
-
-            // Initialize GStreamer elements
-            bool success = create_audio_players();
-            if (success) {
-                audio_initialized = true;
-            } else {
-                audio_system_failed("Failed to create audio players. GStreamer elements could not be initialized.");
-            }
-        } catch (Error e) {
-            warning("Failed to initialize audio: %s", e.message);
-            audio_system_failed("Audio system initialization failed: %s".printf(e.message));
-        }
-    }
-
-    /**
-     * Bind subdivision settings from GSettings to MetronomeEngine properties.
-     */
-    private void bind_subdivision_settings() {
-        if (settings == null) {
-            return;
-        }
-
-        // Bind subdivision mode (with validation)
-        int mode_value = settings.get_int("subdivision-mode");
-        if (mode_value < 0 || mode_value > 4) {
-            warning("Invalid subdivision mode %d in settings, resetting to NONE", mode_value);
-            mode_value = 0;
-            settings.set_int("subdivision-mode", 0);
-        }
-
-        // Convert int to SubdivisionMode enum
-        switch (mode_value) {
-            case 2:
-                subdivision_mode = SubdivisionMode.EIGHTH;
-                break;
-            case 3:
-                subdivision_mode = SubdivisionMode.TRIPLET;
-                break;
-            case 4:
-                subdivision_mode = SubdivisionMode.SIXTEENTH;
-                break;
-            default:
-                subdivision_mode = SubdivisionMode.NONE;
-                break;
-        }
-
-        // Bind subdivision volume (with validation)
-        double volume = settings.get_double("subdivision-volume");
-        subdivision_volume = double.max(0.0, double.min(1.0, volume)); // Clamp to 0.0-1.0
-
-        // Connect to settings changes
-        settings.changed["subdivision-mode"].connect(() => {
-            int new_mode = settings.get_int("subdivision-mode");
-            switch (new_mode) {
-                case 2:
-                    subdivision_mode = SubdivisionMode.EIGHTH;
-                    break;
-                case 3:
-                    subdivision_mode = SubdivisionMode.TRIPLET;
-                    break;
-                case 4:
-                    subdivision_mode = SubdivisionMode.SIXTEENTH;
-                    break;
-                default:
-                    subdivision_mode = SubdivisionMode.NONE;
-                    break;
-            }
-        });
-
-        settings.changed["subdivision-volume"].connect(() => {
-            double new_volume = settings.get_double("subdivision-volume");
-            subdivision_volume = double.max(0.0, double.min(1.0, new_volume));
-        });
-
-        // Sync property changes back to settings
-        this.notify["subdivision-mode"].connect(() => {
-            int mode_int = (int)subdivision_mode;
-            if (settings.get_int("subdivision-mode") != mode_int) {
-                settings.set_int("subdivision-mode", mode_int);
-            }
-        });
-
-        this.notify["subdivision-volume"].connect(() => {
-            if (Math.fabs(settings.get_double("subdivision-volume") - subdivision_volume) > 0.01) {
-                settings.set_double("subdivision-volume", subdivision_volume);
-            }
-        });
-    }
-
-    /**
-     * Check if audio system is available.
-     *
-     * @return true if audio is initialized and working, false for visual-only mode
-     */
-    public bool is_audio_available() {
-        return audio_initialized;
-    }
-    
-    /**
-     * Create GStreamer playback elements.
-     *
-     * @return true if successful, false otherwise
-     */
-    private bool create_audio_players() {
-        try {
-            // Create players for high, low, and subdivision sounds
-            high_sound_player = Gst.ElementFactory.make("playbin", "high_sound_player");
-            low_sound_player = Gst.ElementFactory.make("playbin", "low_sound_player");
-            subdivision_sound_player = Gst.ElementFactory.make("playbin", "subdivision_sound_player");
-
-            if (high_sound_player == null || low_sound_player == null || subdivision_sound_player == null) {
-                warning("Failed to create GStreamer playbin elements");
-                return false;
-            }
-
-            // Set default sound URIs using safe File.get_uri() method
-            string app_data_dir = "/app/share/tempo/sounds";
-            var high_file = GLib.File.new_for_path(app_data_dir + "/high.wav");
-            var low_file = GLib.File.new_for_path(app_data_dir + "/low.wav");
-
-            high_sound_player.set("uri", high_file.get_uri());
-            low_sound_player.set("uri", low_file.get_uri());
-            subdivision_sound_player.set("uri", low_file.get_uri()); // Start with low sound
-
-            return true;
-
-        } catch (Error e) {
-            warning("Error creating audio players: %s", e.message);
-            return false;
-        }
-    }
-    
-    /**
-     * Play a subdivision click sound.
-     */
-    private void play_subdivision_click() {
-        if (!audio_initialized || settings == null || subdivision_sound_player == null) {
-            return;
-        }
-
-        try {
-            // Determine which sound URI to use for subdivisions
-            string sound_uri = get_subdivision_sound_uri();
-            subdivision_sound_player.set("uri", sound_uri);
-
-            // Apply subdivision volume
-            subdivision_sound_player.set("volume", subdivision_volume);
-
-            // Reset to beginning and play
-            subdivision_sound_player.set_state(Gst.State.NULL);
-            subdivision_sound_player.set_state(Gst.State.PLAYING);
-
-            // Calculate safe duration based on tempo to prevent overlap
-            double subdivision_duration = calculate_subdivision_duration();
-            int stop_duration_ms = (int)(subdivision_duration * 1000 * 0.8); // 80% of subdivision duration
-            stop_duration_ms = int.min(stop_duration_ms, 200); // Cap at 200ms
-
-            // Stop after duration to prevent overlap
-            Timeout.add(stop_duration_ms, () => {
-                if (subdivision_sound_player != null) {
-                    subdivision_sound_player.set_state(Gst.State.NULL);
-                }
-                return false;
-            });
-
-        } catch (Error e) {
-            warning("Error playing subdivision click sound: %s", e.message);
-        }
-    }
-
-    /**
-     * Play a click sound.
-     *
-     * @param is_downbeat Whether this is a downbeat (accent) or regular beat
-     */
-    private void play_click_sound(bool is_downbeat) {
-        if (!audio_initialized || settings == null) {
-            return;
-        }
-
-        try {
-            Gst.Element? player = is_downbeat ? high_sound_player : low_sound_player;
-
-            if (player == null) {
-                return;
-            }
-
-            // Determine which sound URI to use
-            string sound_uri = get_sound_uri(is_downbeat);
-            player.set("uri", sound_uri);
-
-            // Set volume
-            double volume = is_downbeat ?
-                settings.get_double("accent-volume") :
-                settings.get_double("click-volume");
-            player.set("volume", volume);
-
-            // Reset to beginning and play
-            player.set_state(Gst.State.NULL);
-            player.set_state(Gst.State.PLAYING);
-
-            // Stop after short duration to prevent overlap
-            Timeout.add(200, () => {
-                if (player != null) {
-                    player.set_state(Gst.State.NULL);
-                }
-                return false;
-            });
-
-        } catch (Error e) {
-            warning("Error playing click sound: %s", e.message);
-        }
-    }
-
-    /**
-     * Get the appropriate sound URI based on settings and validation.
-     * Priority: custom path (if enabled) > sound type > default
-     *
-     * @param is_downbeat Whether this is for high (accent) or low sound
-     * @return The URI string to use for playback
-     */
-    private string get_sound_uri(bool is_downbeat) {
-        string app_data_dir = "/app/share/tempo/sounds";
-        string default_sound = is_downbeat ? "high.wav" : "low.wav";
-        var default_file = GLib.File.new_for_path(app_data_dir + "/" + default_sound);
-        string default_uri = default_file.get_uri();
-
-        // If custom sounds are enabled and path is set, use custom path
-        if (settings.get_boolean("use-custom-sounds")) {
-            string? custom_path = is_downbeat ?
-                settings.get_string("high-sound-path") :
-                settings.get_string("low-sound-path");
-
-            // If custom path is set, validate and use it
-            if (custom_path != null && custom_path != "") {
-                if (validate_audio_path(custom_path)) {
-                    var custom_file = GLib.File.new_for_path(custom_path);
-                    return custom_file.get_uri();
-                } else {
-                    warning("Invalid custom sound path, falling back to sound type: %s", custom_path);
-                    // Clear invalid path from settings
-                    if (is_downbeat) {
-                        settings.set_string("high-sound-path", "");
-                    } else {
-                        settings.set_string("low-sound-path", "");
-                    }
-                    // Fall through to sound type check
-                }
-            }
-        }
-
-        // Use sound type setting (custom sounds disabled or no custom path set)
-        string sound_type = is_downbeat ?
-            settings.get_string("high-sound-type") :
-            settings.get_string("low-sound-type");
-
-        return get_sound_type_uri(sound_type, is_downbeat, default_uri);
-    }
-
-    /**
-     * Get the appropriate sound URI for subdivisions based on settings.
-     *
-     * @return The URI string to use for subdivision playback
-     */
-    private string get_subdivision_sound_uri() {
-        string app_data_dir = "/app/share/tempo/sounds";
-        var default_file = GLib.File.new_for_path(app_data_dir + "/low.wav");
-        string default_uri = default_file.get_uri();
-
-        // Check if subdivision-sound-type setting exists
-        if (settings == null) {
-            return default_uri;
-        }
-
-        // Get subdivision sound type setting (will add to schema later)
-        // For now, use low sound type as default
-        string sound_type = "default";
-        try {
-            sound_type = settings.get_string("subdivision-sound-type");
-        } catch (Error e) {
-            // Setting doesn't exist yet, use default
-            return default_uri;
-        }
-
-        // Use same logic as get_sound_type_uri but for low sound
-        return get_sound_type_uri(sound_type, false, default_uri);
-    }
-
-    /**
-     * Get the URI for a specific sound type.
-     *
-     * @param sound_type The sound type ("default", "woodblock", "metal", "digital")
-     * @param is_downbeat Whether this is for high (accent) or low sound
-     * @param fallback_uri The URI to use if sound type file is not found
-     * @return The URI string to use for playback
-     */
-    private string get_sound_type_uri(string sound_type, bool is_downbeat, string fallback_uri) {
-        string app_data_dir = "/app/share/tempo/sounds";
-        string beat_suffix = is_downbeat ? "high" : "low";
-
-        // Validate and sanitize sound type
-        string safe_type = sound_type.strip();
-        if (safe_type == "" || safe_type == "default") {
-            // Use default high.wav/low.wav
-            return fallback_uri;
-        }
-
-        // Map sound type to filename
-        string filename;
-        switch (safe_type) {
-            case "woodblock":
-            case "metal":
-            case "digital":
-                filename = "%s-%s.wav".printf(safe_type, beat_suffix);
-                break;
-            default:
-                warning("Unknown sound type '%s', falling back to default", safe_type);
-                return fallback_uri;
-        }
-
-        // Check if file exists
-        var sound_file = GLib.File.new_for_path(app_data_dir + "/" + filename);
-        if (!sound_file.query_exists()) {
-            warning("Sound type file not found: %s, falling back to default", filename);
-            return fallback_uri;
-        }
-
-        return sound_file.get_uri();
-    }
-
-    /**
-     * Validate an audio file path from settings.
-     *
-     * @param path The file path to validate
-     * @return true if valid, false otherwise
-     */
-    private bool validate_audio_path(string path) {
-        try {
-            var file = GLib.File.new_for_path(path);
-
-            // Check if file exists and is a regular file
-            if (!file.query_exists()) {
-                return false;
-            }
-
-            var file_type = file.query_file_type(FileQueryInfoFlags.NONE);
-            if (file_type != FileType.REGULAR) {
-                return false;
-            }
-
-            // Check file size (10MB limit)
-            FileInfo info = file.query_info("standard::size", FileQueryInfoFlags.NONE);
-            int64 size = info.get_size();
-            const int64 MAX_FILE_SIZE = 10 * 1024 * 1024;
-            if (size > MAX_FILE_SIZE) {
-                return false;
-            }
-
-            return true;
-
-        } catch (Error e) {
-            return false;
-        }
-    }
-    
-    /**
-     * Calculate beat duration based on BPM and time signature denominator.
-     * 
-     * @return Beat duration in seconds
-     */
-    private double calculate_beat_duration() {
-        // Base duration for quarter note at given BPM
-        double quarter_note_duration = 60.0 / (double)bpm;
-        
-        // Adjust based on time signature denominator
-        // denominator = 4 means quarter note gets the beat (base case)
-        // denominator = 8 means eighth note gets the beat (half duration)
-        // denominator = 2 means half note gets the beat (double duration)
-        // denominator = 16 means sixteenth note gets the beat (quarter duration)
-        double multiplier = 4.0 / (double)beat_value;
-        
-        return quarter_note_duration * multiplier;
     }
 }

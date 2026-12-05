@@ -5,11 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.6.0] - 2026-12-05
 
 ### ✨ Added
 
-- **Scroll Wheel BPM Toggle**: Added a preference to disable scroll wheel changes to the tempo. When disabled, scrolling over BPM controls (spin box, BPM scale, pattern tempo scale) no longer changes the tempo, preventing accidental changes during performance.
+- **Sample-Accurate Audio-Clock Engine**: Replaced per-beat `playbin` restarts with a continuous pre-decoded PCM audio mixer (`AudioClickMixer`), eliminating main-loop jitter, high-BPM/subdivision click cutoffs, and first-beat startup lag.
+- **Rhythm Pattern Editor**: Interactive step-grid dialog to create, edit, customize, preview, and delete custom rhythm patterns with High and Low lanes and 2/3/4 subdivisions per beat.
+- **Interactive Per-Beat Accents**: Clickable beat pills on the main view to cycle each beat between Strong, Regular, and Muted accents (persisted in GSettings and Presets).
+- **Swing & Count-In**: Adjustable eighth-note swing feel (50% straight → 67% triplet → 75% dotted) and 1–2 bar count-in before playback starts.
+- **Wider BPM Range & Tempo Markings**: Expanded tempo range to 20–300 BPM with live classical musical tempo markings (*Larghissimo* through *Prestissimo*).
+- **Live Setlist Navigation**: Active song title/tempo/meter display on the main view and keyboard shortcuts (`Alt+Left`/`Alt+Right`, `PageUp`/`PageDown`) to step through setlists.
+- **Scroll Wheel BPM Toggle**: Added a preference to disable scroll wheel changes to the tempo. When disabled, scrolling over BPM controls (spin box, BPM scale, pattern tempo scale) no longer changes the tempo, preventing accidental changes during performance (#16).
+
+### 🐛 Fixed
+
+- **Touchscreen Window Dragging**: Handle touch movement and release events in GTK's X11 window move/resize path, including ignoring secondary fingers. Bundle patched GTK 4.24.2 in both Flatpak builds while retaining GNOME 51 (#17).
+- **Rhythm Pattern Loop Timing & Triplets**: Fixed loop wrap-around delay in `PatternEngine` (no longer adds a full pattern length after the last step), added per-pattern `subdivisions_per_beat` (fixing `Swing Ride` triplet feel), and properly respected per-step `high`/`low` sound types and user volume settings.
+- **Hardcoded Sound Paths**: Resolved built-in sound files from `Config.DATADIR` and GResource instead of hardcoded `/app/share/tempo/sounds`, fixing native distro builds.
+- **Subdivision Preferences & Toast Notifications**: Wired existing subdivision preference controls, wrapped `MainWindow` in `Adw.ToastOverlay` so toasts actually display, synced GSettings preset/setlist updates to the running engine, and cancelled debounce timers on Preferences close.
+- **Pattern Visual Feedback & CSS**: Fixed beat indicator animation during rhythm pattern playback, drew subdivision ring markers when enabled, and removed an invalid GTK4 `@media` rule in `style.css`.
+- **Metadata, Cleanup & Translations**: Fixed all AppStream metainfo validation warnings, removed non-functional "Keep Window on Top" toggle, unused view controller files, and stray backup files; fixed `po/POTFILES.in` and build-time schema compilation; expanded automated test suite to 6 suites.
 
 ## [1.5.4] - 2026-10-01
 

@@ -11,38 +11,31 @@ A modern metronome for musicians.
 
 </div>
 
-## 🎉 Version 1.5.2 - Keyboard Fix & Runtime Update
+## 🎉 Version 1.6.0 - Sample-Accurate Audio Engine & Pattern Editor
 
-**Tempo 1.5.2** fixes the spacebar shortcut on launch and updates to GNOME Platform 50.
+**Tempo 1.6.0** introduces a sample-accurate continuous PCM audio engine, an interactive Rhythm Pattern Editor, clickable per-beat accents, eighth-note swing, 1–2 bar count-in, a widened 20–300 BPM range with classical tempo markings, live setlist shortcuts, and an X11 touchscreen window-dragging fix on GNOME Platform 51.
 
 ### ✨ Key Features
 
-- **🚀 Precise Timing**: Sub-millisecond accuracy with a drift-free timing engine
-- **📱 Responsive Design**: Fully adaptive layout for mobile, tablet, and desktop
-- **🎨 Visual Feedback**: Multiple visual modes (Circle, Pendulum, Bar Graph, etc.)
-- **🎹 Rhythm Patterns**: Authentic genre-specific patterns (Clave, Bossa Nova, etc.)
-- **⚙️ Advanced Controls**: Tap tempo, custom sounds, and practice timer
-- **🔒 Privacy Focused**: No telemetry, all data stays on your machine
-
-### 🆕 What's New in 1.5.2
-
-- **Keyboard Fix**: Spacebar now starts/stops the metronome immediately on launch (fixes #15).
-- **GNOME Platform 50**: Updated Flatpak runtime and SDK to the latest GNOME Platform.
-
-### 🆕 What's New in 1.5.1
-
-- **Metadata Improvements**: Verified and improved metainfo validation (summary, description, branding).
-- **Documentation**: Simplified README, added Flathub/Ko-Fi badges, and improved build instructions.
+- **🚀 Sample-Accurate Timing**: Pre-decoded PCM click mixer on a continuous GStreamer audio stream with zero main-loop drift or high-BPM click cutoffs
+- **🎛️ Interactive Per-Beat Accents**: Click any beat in the bar to cycle Strong, Regular, or Muted accents
+- **🎹 Rhythm Patterns & Pattern Editor**: Built-in Cuban, Brazilian, Jazz, and Rock patterns plus an interactive step-grid editor with live preview
+- **🎷 Swing & Count-In**: Adjustable eighth-note swing feel (50% straight → 67% triplet → 75% dotted) and 1–2 bar count-in
+- **🎼 Wide Tempo Range**: 20–300 BPM with classical musical tempo markings (*Largo*, *Andante*, *Allegro*, *Presto*…)
+- **📋 Live Setlists & Presets**: Step through songs directly from the main view with `Alt+Left`/`Alt+Right` or `PageUp`/`PageDown`
+- **🎨 Visual Feedback**: 5 visual modes (Circle, Pendulum, Bar Graph, Progress Ring, Minimalist Flash) with subdivision indicators
+- **🔒 Privacy Focused**: No telemetry, all data stays locally on your machine
 
 For detailed release notes and version history, see [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
 ### Core Features
-- **High-Precision Timing**: Uses absolute time references to prevent cumulative drift.
-- **Dynamic Tempo**: Adjust BPM from 40 to 240 with slider, stepper, or tap tempo.
-- **Time Signatures**: Full support for various meters and note values.
-- **Rhythm Patterns**: Practice with professional Cuban, Brazilian, Jazz, and Rock patterns.
+- **Sample-Accurate Audio Engine**: Pre-decoded PCM clicks mixed into a continuous audio stream for drift-free, cut-off-free playback even at 300 BPM with 16th-note subdivisions.
+- **Dynamic Tempo**: Adjust BPM from 20 to 300 with slider, stepper, or tap tempo, accompanied by classical tempo markings.
+- **Time Signatures & Custom Accents**: Full meter support with clickable per-beat accents (Strong, Regular, Muted).
+- **Subdivisions, Swing & Count-In**: Eighths (with 50–75% swing), triplets, sixteenths, and 1–2 bar count-in.
+- **Rhythm Patterns & Editor**: Practice with built-in patterns or build custom step-grid patterns with live preview.
 
 ### User Experience
 - **Adaptive Layout**: Reconfigures UI elements for optimal use on any screen size.
@@ -84,11 +77,16 @@ flatpak run io.github.tobagin.tempo
 ### Keyboard Shortcuts
 
 - `Spacebar` - Start/Stop metronome
+- `Escape` - Stop playback
 - `T` - Tap tempo
-- `↑` / `↓` - Increase / Decrease BPM
+- `↑` / `↓` (hold `Shift` for ±10) - Increase / Decrease BPM
+- `Alt+←` / `Alt+→` or `PageUp` / `PageDown` - Previous / Next song in active setlist
+- `Ctrl+1`–`9` - Set beats per bar
+- `Ctrl+R` - Reset beat counter
 - `Ctrl+,` - Open Preferences
 - `Ctrl+P` - Manage Presets
-- `F1` - Show Keyboard Shortcuts
+- `Ctrl+?` - Show Keyboard Shortcuts
+- `F1` - About Tempo
 
 
 

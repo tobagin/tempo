@@ -2,15 +2,36 @@
 # List one file per line
 
 # Vala source files
-src/main.vala
-src/main_window.vala
-src/metronome_engine.vala
-src/preferences_dialog.vala
-src/tap_tempo.vala
+src/Main.vala
+src/windows/MainWindow.vala
+src/dialogs/PreferencesDialog.vala
+src/dialogs/KeyboardShortcutsDialog.vala
+src/dialogs/PresetManagerDialog.vala
+src/dialogs/SetlistManagerDialog.vala
+src/dialogs/PatternEditorDialog.vala
+src/utils/AudioClickMixer.vala
+src/utils/MetronomeEngine.vala
+src/utils/PatternEngine.vala
+src/utils/PatternLibrary.vala
+src/utils/RhythmPattern.vala
+src/utils/PracticeTimer.vala
+src/utils/TapTempo.vala
+src/utils/TempoTrainer.vala
+src/utils/VisualMode.vala
+src/utils/MutePattern.vala
+src/utils/MutePatternFactory.vala
+src/utils/Preset.vala
+src/utils/PresetManager.vala
+src/utils/Setlist.vala
+src/utils/SetlistManager.vala
 
 # Blueprint UI files
 data/ui/main_window.blp
 data/ui/preferences_dialog.blp
+data/ui/keyboard_shortcuts_dialog.blp
+data/ui/preset_manager_dialog.blp
+data/ui/setlist_manager_dialog.blp
+data/ui/pattern_editor_dialog.blp
 
 # Desktop and metadata files
 data/io.github.tobagin.tempo.desktop.in

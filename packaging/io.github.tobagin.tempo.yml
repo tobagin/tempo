@@ -29,10 +29,11 @@ cleanup:
   - '*.a'
 
 modules:
+  - gtk-touch-drag.yml
   # Main application (PyGObject already included in GNOME Platform)
   - name: tempo
     buildsystem: meson
     sources:
       - type: git
         url: https://github.com/tobagin/Tempo.git
-        tag: v1.5.4
+        tag: v1.6.0

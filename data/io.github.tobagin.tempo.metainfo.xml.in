@@ -7,11 +7,14 @@
   <summary translatable="yes">Modern metronome for musicians</summary>
   
   <description>
-    <p translatable="yes">
-      Practice with precision using this feature-rich metronome. Designed for musicians of all levels, it provides accurate timing, comprehensive keyboard shortcuts, and a beautiful animated beat indicator.
+    <p>
+      Practice with precision using Tempo, a modern GNOME metronome built for musicians of all levels. Powered by a sample-accurate audio-clock engine, Tempo delivers rock-solid timing with zero drift or high-BPM click cutoffs alongside an adaptive GTK 4 and Libadwaita interface.
     </p>
-    <p translatable="yes">
-      Features include distinct beat and downbeat sounds, customizable tempo (40-240 BPM), multiple time signatures, animated visual indicators with pulse effects, tap tempo functionality, and full keyboard control. The high-precision timing engine ensures professional accuracy.
+    <p>
+      Core features include a wide 20–300 BPM range with classical tempo markings, interactive per-beat accents (strong, regular, muted), subdivisions with adjustable swing feel, 1–2 bar count-in, tap tempo, and five animated visual feedback modes.
+    </p>
+    <p>
+      For structured practice and live performance, Tempo includes a Rhythm Pattern library with an interactive step-grid Pattern Editor, a progressive Tempo Trainer, Silent Beats interval training, a Practice Timer with auto-stop, Presets, live-navigable Setlists, and built-in or custom audio sounds.
     </p>
   </description>
   
@@ -90,13 +93,30 @@
     <display_length compare="ge">400</display_length>
   </recommends>
   
-  <developer_name>Thiago Fernandes</developer_name>
+  <developer id="io.github.tobagin">
+    <name>Thiago Fernandes</name>
+  </developer>
   <update_contact>noreply@github.com</update_contact>
   
   <releases>
+    <release version="1.6.0" date="2026-12-05">
+      <description>
+        <p>Sample-accurate audio engine, Rhythm Pattern Editor, per-beat accents, swing, count-in, and touchscreen drag fix</p>
+        <ul>
+          <li>Replaced per-beat audio playback with a sample-accurate continuous PCM click mixer, eliminating drift, startup lag, and high-BPM subdivision cutoffs</li>
+          <li>Added an interactive dual-lane Rhythm Pattern Editor with live preview, custom saving, and built-in pattern customization</li>
+          <li>Added clickable per-beat accent pills (Strong, Regular, Muted), adjustable eighth-note swing (50–75%), and 1–2 bar count-in</li>
+          <li>Expanded tempo range to 20–300 BPM with live classical musical tempo markings</li>
+          <li>Improved live Setlist navigation with song title/tempo readout and Alt+Left/Right or PageUp/PageDown shortcuts</li>
+          <li>Added preference toggle to disable scroll-wheel BPM changes</li>
+          <li>Fixed rhythm pattern loop wrap-around timing, Swing Ride triplet feel, per-step high/low sound routing, subdivision preferences, and toast notifications</li>
+          <li>Fixed touchscreen window dragging on X11 with patched GTK 4.24.2 bundled for Flatpak builds</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.5.4" date="2026-10-01">
       <description>
-        <p>🔧 Maintenance release</p>
+        <p>Maintenance release</p>
         <ul>
           <li>Updated Flatpak runtime and SDK to GNOME Platform 51</li>
           <li>Raised minimum dependency versions to the GNOME 51 baseline (GTK 4.24, libadwaita 1.10, GLib 2.90, GStreamer 1.28)</li>
@@ -105,7 +125,7 @@
     </release>
     <release version="1.5.3" date="2026-06-03">
       <description>
-        <p>🔧 Maintenance release</p>
+        <p>Maintenance release</p>
         <ul>
           <li>Raised minimum dependency versions to the GNOME 50 baseline (GTK 4.18, libadwaita 1.9, GLib 2.84, json-glib 1.10, GStreamer 1.24)</li>
         </ul>
@@ -113,7 +133,7 @@
     </release>
     <release version="1.5.2" date="2026-03-23">
       <description>
-        <p>🐛 Bug fix and runtime update</p>
+        <p>Bug fix and runtime update</p>
         <ul>
           <li>Fixed spacebar not starting the metronome immediately on launch</li>
           <li>Updated Flatpak runtime to GNOME Platform 50</li>
@@ -462,11 +482,6 @@
       </description>
     </release>
   </releases>
-  
-  <kudos>
-    <kudo>ModernToolkit</kudo>
-    <kudo>HiDpiIcon</kudo>
-  </kudos>
   
   <translation type="gettext">tempo</translation>
   

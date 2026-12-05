@@ -2,6 +2,7 @@
   "name": "Swing Ride",
   "description": "Jazz swing ride cymbal pattern with triplet feel",
   "length_beats": 4,
+  "subdivisions_per_beat": 3,
   "time_signature": "4/4",
   "steps": [
     {"beat": 0, "subdivision": 0, "accent": "strong", "sound": "high"},

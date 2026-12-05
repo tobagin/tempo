@@ -4,7 +4,7 @@
     
     <!-- Metronome Settings -->
     <key name="tempo" type="i">
-      <range min="40" max="240"/>
+      <range min="20" max="300"/>
       <default>120</default>
       <summary>Tempo in BPM</summary>
       <description>The current tempo setting in beats per minute</description>
@@ -94,6 +94,26 @@
       <default>true</default>
       <summary>Show subdivision visual indicators</summary>
       <description>Whether to display subdivision dots/markers around beat circle</description>
+    </key>
+
+    <key name="swing-ratio" type="d">
+      <range min="0.50" max="0.75"/>
+      <default>0.50</default>
+      <summary>Swing ratio</summary>
+      <description>Swing feel ratio for eighth-note subdivisions (0.50 = straight, 0.67 = triplet swing, 0.75 = dotted)</description>
+    </key>
+
+    <key name="count-in-bars" type="i">
+      <range min="0" max="2"/>
+      <default>0</default>
+      <summary>Count-in bars</summary>
+      <description>Number of count-in bars before playback starts (0 = off, 1 = 1 bar, 2 = 2 bars)</description>
+    </key>
+
+    <key name="beat-accents" type="s">
+      <default>""</default>
+      <summary>Per-beat accent pattern</summary>
+      <description>Comma-separated beat accent codes (S=Strong, R=Regular, M=Muted), e.g. "S,R,R,R"</description>
     </key>
 
     <!-- Behavior Settings -->
@@ -255,14 +275,14 @@
     </key>
 
     <key name="trainer-start-tempo" type="i">
-      <range min="40" max="240"/>
+      <range min="20" max="300"/>
       <default>60</default>
       <summary>Trainer start tempo</summary>
       <description>Starting tempo for tempo trainer progression</description>
     </key>
 
     <key name="trainer-target-tempo" type="i">
-      <range min="40" max="240"/>
+      <range min="20" max="300"/>
       <default>120</default>
       <summary>Trainer target tempo</summary>
       <description>Target tempo for tempo trainer progression</description>

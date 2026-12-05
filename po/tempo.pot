@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tempo\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-17 12:04+0100\n"
+"POT-Creation-Date: 2026-12-05 20:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,134 +17,717 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.vala:67 data/ui/main_window.blp:13
-msgid "Tempo"
+#: src/windows/MainWindow.vala:307 src/windows/MainWindow.vala:348
+#: data/ui/main_window.blp:413 data/ui/main_window.blp:583
+#: data/ui/main_window.blp:608 data/ui/main_window.blp:633
+#: data/io.github.tobagin.tempo.metainfo.xml.in:77
+msgid "BPM"
 msgstr ""
 
-#: src/main.vala:69 src/main.vala:78
-#: data/io.github.tobagin.tempo.appdata.xml.in:82
-msgid "Thiago Fernandes"
+#: src/windows/MainWindow.vala:457
+#, c-format
+msgid "%d%% Straight"
 msgstr ""
 
-#: src/main.vala:73
-msgid "Copyright © 2025 Thiago Fernandes"
+#: src/windows/MainWindow.vala:459
+#, c-format
+msgid "%d%% Triplet"
 msgstr ""
 
-#: src/main.vala:76
-msgid "A precise and professional metronome application"
+#: src/windows/MainWindow.vala:461
+#, c-format
+msgid "%d%% Dotted"
 msgstr ""
 
-#. Translator credits
-#: src/main.vala:82
-msgid ""
-"Italian: Albano Battistella (github.com/albanobattistella)\n"
-"Turkish: Erdem Uygun (github.com/erdemuygun)"
+#: src/windows/MainWindow.vala:463
+#, c-format
+msgid "%d%% Swing"
 msgstr ""
 
-#: src/main_window.vala:179 data/ui/main_window.blp:148
-msgid "Start"
+#: src/windows/MainWindow.vala:517
+#, c-format
+msgid "Beat %d: Strong accent (click to change)"
 msgstr ""
 
-#: src/main_window.vala:184
+#: src/windows/MainWindow.vala:521
+#, c-format
+msgid "Beat %d: Muted (click to change)"
+msgstr ""
+
+#: src/windows/MainWindow.vala:526
+#, c-format
+msgid "Beat %d: Regular (click to change)"
+msgstr ""
+
+#: src/windows/MainWindow.vala:662 src/windows/MainWindow.vala:1676
+#: src/windows/MainWindow.vala:1700
 msgid "Stop"
 msgstr ""
 
-#: src/main_window.vala:352
-msgid "Keyboard Shortcuts"
+#: src/windows/MainWindow.vala:666 data/ui/main_window.blp:296
+#: data/ui/main_window.blp:503 data/ui/main_window.blp:568
+#: data/ui/main_window.blp:705
+msgid "Start"
 msgstr ""
 
-#: src/main_window.vala:353
-msgid "Quick reference for keyboard shortcuts"
+#. Create modal dialog
+#: src/windows/MainWindow.vala:1047
+msgid "Audio System Unavailable"
 msgstr ""
 
-#: src/main_window.vala:355
+#: src/windows/MainWindow.vala:1048
+#, c-format
 msgid ""
-"<b>Playback Control:</b>\n"
-"• <b>Spacebar</b> - Start/Stop metronome\n"
-"• <b>Escape</b> - Stop metronome\n"
-"• <b>T</b> - Tap tempo\n"
+"The audio system could not be initialized.\n"
 "\n"
-"<b>Tempo Adjustment:</b>\n"
-"• <b>↑/↓ Arrow</b> - Adjust tempo (±1 BPM)\n"
-"• <b>←/→ Arrow</b> - Adjust tempo (±1 BPM)\n"
-"• <b>Shift + Arrows</b> - Adjust tempo (±10 BPM)\n"
-"• <b>+/-</b> - Adjust tempo (±5 BPM)\n"
-"• <b>Shift + +/-</b> - Adjust tempo (±10 BPM)\n"
+"%s\n"
 "\n"
-"<b>Time Signature:</b>\n"
-"• <b>Ctrl + 1-9</b> - Set beats per bar\n"
-"• <b>Ctrl + R</b> - Reset beat counter\n"
-"\n"
-"<b>Help:</b>\n"
-"• <b>F1</b> - Show this help"
+"You can continue in visual-only mode where the beat indicator will still "
+"work, but no sound will be played."
 msgstr ""
 
-#: src/main_window.vala:376
+#: src/windows/MainWindow.vala:1051
+msgid "Exit Application"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1052
+msgid "Continue in Visual-Only Mode"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1205
+msgid "Running in visual-only mode"
+msgstr ""
+
+#. Access private beat count through calculation
+#: src/windows/MainWindow.vala:1383
+#, c-format
+msgid "Target: %d beats"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1387
+#, c-format
+msgid "Target: %d bars"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1392
+#, c-format
+msgid "Target: %d minutes"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1403
+msgid "Practice session completed"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1414
+#, c-format
+msgid "Auto-stop: %d beats completed"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1418
+#, c-format
+msgid "Auto-stop: %d bars completed"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1422
+#, c-format
+msgid "Auto-stop: %d minutes completed"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1445
+msgid "Tempo Trainer: Target reached!"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1463
+#, c-format
+msgid "%d/%d BPM, next in %d bars"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1466
+#, c-format
+msgid "%d/%d BPM, next in %d seconds"
+msgstr ""
+
+#. Create string list model
+#. Add "None" as first option
+#: src/windows/MainWindow.vala:1534 src/windows/MainWindow.vala:1634
+#: data/ui/main_window.blp:174 data/ui/preferences_dialog.blp:148
+#: data/ui/preferences_dialog.blp:422 data/ui/preferences_dialog.blp:475
+msgid "None"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1580 data/ui/main_window.blp:468
+msgid "Select a pattern to begin"
+msgstr ""
+
+#: src/windows/MainWindow.vala:1620
+#, c-format
+msgid "Saved pattern \"%s\""
+msgstr ""
+
+#: src/windows/MainWindow.vala:1624
+#, c-format
+msgid "Deleted pattern \"%s\""
+msgstr ""
+
+#. Set dialog title
+#: src/dialogs/PreferencesDialog.vala:556
+msgid "Choose High Sound"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:556
+msgid "Choose Low Sound"
+msgstr ""
+
+#. Create audio file filter
+#: src/dialogs/PreferencesDialog.vala:560
+msgid "Audio Files"
+msgstr ""
+
+#. Add "All Files" filter as fallback
+#: src/dialogs/PreferencesDialog.vala:575
+msgid "All Files"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:590
+#: src/dialogs/PreferencesDialog.vala:814
+msgid "Invalid Audio File"
+msgstr ""
+
+#. User cancelled or other error occurred
+#: src/dialogs/PreferencesDialog.vala:602
+msgid "File Selection Error"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:603
+#, c-format
+msgid "Failed to open file: %s"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:622
+#, c-format
+msgid "File path too long: %d characters exceeds %d limit"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:630
+msgid "Path is not a regular file"
+msgstr ""
+
+#. Validate file size (10MB limit)
+#. 10MB
+#: src/dialogs/PreferencesDialog.vala:641
+#, c-format
+msgid "File too large: %s exceeds 10MB limit"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:665
+#, c-format
+msgid ""
+"Unsupported audio format: %s\n"
+"Please use WAV, MP3, OGG, or FLAC"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:674
+#, c-format
+msgid "Failed to validate file: %s"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:686
+#: src/dialogs/SetlistManagerDialog.vala:321
 msgid "OK"
 msgstr ""
 
-#: src/metronome_engine.vala:109
-#, c-format
-msgid "BPM must be between 40 and 240, got %d"
+#: src/dialogs/PreferencesDialog.vala:699 data/ui/preferences_dialog.blp:116
+#: data/ui/preferences_dialog.blp:129
+msgid "Choose File..."
 msgstr ""
 
-#: src/metronome_engine.vala:127
+#: src/dialogs/PreferencesDialog.vala:759
+msgid "Clear Custom Sound"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:783
+msgid "Audio System Error"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:784
+msgid ""
+"Failed to create audio player. The audio system may not be properly "
+"initialized."
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:815
+#, c-format
+msgid ""
+"The file '%s' cannot be loaded.\n"
+"\n"
+"Reason: %s\n"
+"\n"
+"Please select a valid audio file (WAV, MP3, OGG, or FLAC)."
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:860
+msgid "Audio Loading Timeout"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:861
+#, c-format
+msgid ""
+"The file '%s' took too long to load.\n"
+"\n"
+"This usually means the file is corrupted or in an unsupported format."
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:872
+msgid "Audio Playback Failed"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:873
+#, c-format
+msgid ""
+"The file '%s' could not be played.\n"
+"\n"
+"The format may not be supported by your audio system."
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:879
+msgid "Audio Test Error"
+msgstr ""
+
+#: src/dialogs/PreferencesDialog.vala:880
+#, c-format
+msgid ""
+"An unexpected error occurred while testing the audio file:\n"
+"\n"
+"%s"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:89
+#, c-format
+msgid "%d Presets"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:164
+msgid "Setlist Name"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:167
+#: data/ui/setlist_manager_dialog.blp:7
+msgid "New Setlist"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:167
+msgid "Enter a name for the new setlist:"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:169
+#: src/dialogs/SetlistManagerDialog.vala:208
+#: src/dialogs/SetlistManagerDialog.vala:234
+#: src/dialogs/SetlistManagerDialog.vala:283
+msgid "Cancel"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:170
+msgid "Create"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:206
+#: data/ui/setlist_manager_dialog.blp:47
+msgid "Rename Setlist"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:206
+msgid "Enter a new name:"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:209
+#: data/ui/preset_manager_dialog.blp:73
+msgid "Rename"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:233
+msgid "Delete Setlist?"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:233
+#, c-format
+msgid "Are you sure you want to delete '%s'?"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:235
+#: data/ui/preset_manager_dialog.blp:85
+msgid "Delete"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:260
+msgid "You don't have any presets. Create some first!"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:281
+msgid "Add Preset to Setlist"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:281
+msgid "Select a preset to add:"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:284
+msgid "Add"
+msgstr ""
+
+#: src/dialogs/SetlistManagerDialog.vala:320
+msgid "Error"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:110
+msgid "Customize Pattern"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:115
+msgid "Edit Pattern"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:138
+msgid "New Pattern"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:139
+msgid "My Pattern"
+msgstr ""
+
+#. Lane labels in column 0
+#: src/dialogs/PatternEditorDialog.vala:189
+msgid "Beat"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:196
+msgid "High"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:202
+msgid "Low"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:284
+msgid "Strong accent"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:289
+msgid "Regular beat"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:294
+msgid "Ghost note"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:299
+msgid "Rest (off)"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:345
+msgid "Add at least one step to preview"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:353
+msgid "Stop Preview"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:373
+#: data/ui/pattern_editor_dialog.blp:38
+msgid "Preview Pattern"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:380
+msgid "Please enter a pattern name"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:385
+msgid "Please add at least one step to the pattern"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:390
+msgid "Cannot overwrite a built-in pattern — choose a different name"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:412
+#, c-format
+msgid "Failed to save pattern: %s"
+msgstr ""
+
+#: src/dialogs/PatternEditorDialog.vala:428
+#, c-format
+msgid "Failed to delete pattern: %s"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:151
+msgid "Larghissimo"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:153
+msgid "Grave"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:155
+msgid "Largo"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:157
+msgid "Larghetto"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:159
+msgid "Adagio"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:161
+msgid "Andante"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:163
+msgid "Moderato"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:165
+msgid "Allegretto"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:167
+msgid "Allegro"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:169
+msgid "Vivace"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:171
+msgid "Presto"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:173
+msgid "Prestissimo"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:645
+#, c-format
+msgid "BPM must be between %d and %d, got %d"
+msgstr ""
+
+#: src/utils/MetronomeEngine.vala:657
 #, c-format
 msgid "Time signature numerator must be 1-16, got %d"
 msgstr ""
 
-#: src/metronome_engine.vala:133
+#: src/utils/MetronomeEngine.vala:663
 #, c-format
 msgid "Time signature denominator must be 2, 4, 8, or 16, got %d"
 msgstr ""
 
-#. TODO: Implement file chooser
-#: src/preferences_dialog.vala:118 src/preferences_dialog.vala:123
-msgid "Sound file chooser not yet implemented"
+#: src/utils/VisualMode.vala:299
+msgid "Circle - Traditional pulsing circle indicator"
 msgstr ""
 
-#. TODO: Implement modern file chooser API
-#: src/preferences_dialog.vala:171
-msgid "File chooser needs modern GTK4 implementation"
+#: src/utils/VisualMode.vala:521
+msgid "Pendulum - Swinging animation like mechanical metronomes"
 msgstr ""
 
-#: data/ui/main_window.blp:14
+#: src/utils/VisualMode.vala:653 data/ui/preferences_dialog.blp:299
+msgid "Bar Graph - Vertical bars showing beat positions"
+msgstr ""
+
+#: src/utils/VisualMode.vala:791 data/ui/preferences_dialog.blp:300
+msgid "Progress Ring - Circular progress indicator"
+msgstr ""
+
+#: src/utils/VisualMode.vala:902 data/ui/preferences_dialog.blp:301
+msgid "Minimalist Flash - Simple color flash"
+msgstr ""
+
+#: data/ui/main_window.blp:15 data/ui/preset_manager_dialog.blp:163
+msgid "Tempo"
+msgstr ""
+
+#: data/ui/main_window.blp:16 data/ui/main_window.blp:32
+#: data/io.github.tobagin.tempo.desktop.in:4
 msgid "Metronome"
 msgstr ""
 
-#: data/ui/main_window.blp:21
+#: data/ui/main_window.blp:23
 msgid "Main Menu"
 msgstr ""
 
-#: data/ui/main_window.blp:50 data/io.github.tobagin.tempo.appdata.xml.in:63
-msgid "BPM"
+#: data/ui/main_window.blp:66
+msgid "BPM · Allegretto"
 msgstr ""
 
-#: data/ui/main_window.blp:85
+#: data/ui/main_window.blp:104 data/ui/keyboard_shortcuts_dialog.blp:54
+#: data/ui/preset_manager_dialog.blp:172
 msgid "Time Signature"
 msgstr ""
 
-#: data/ui/main_window.blp:134 data/ui/preferences_dialog.blp:178
+#: data/ui/main_window.blp:154
+msgid "Click a beat to cycle: Strong → Regular → Muted"
+msgstr ""
+
+#: data/ui/main_window.blp:164 data/ui/preferences_dialog.blp:137
+msgid "Subdivisions"
+msgstr ""
+
+#: data/ui/main_window.blp:175 data/ui/preferences_dialog.blp:149
+#: data/ui/pattern_editor_dialog.blp:87
+msgid "Eighth Notes (2 per beat)"
+msgstr ""
+
+#: data/ui/main_window.blp:176 data/ui/preferences_dialog.blp:150
+#: data/ui/pattern_editor_dialog.blp:88
+msgid "Triplets (3 per beat)"
+msgstr ""
+
+#: data/ui/main_window.blp:177 data/ui/preferences_dialog.blp:151
+#: data/ui/pattern_editor_dialog.blp:89
+msgid "Sixteenth Notes (4 per beat)"
+msgstr ""
+
+#: data/ui/main_window.blp:183
+msgid "Hear subdivisions within each beat"
+msgstr ""
+
+#: data/ui/main_window.blp:194
+msgid "Swing"
+msgstr ""
+
+#: data/ui/main_window.blp:209
+msgid "Adjust eighth-note swing feel (50% straight, 67% triplet, 75% dotted)"
+msgstr ""
+
+#: data/ui/main_window.blp:213
+msgid "50% Straight"
+msgstr ""
+
+#: data/ui/main_window.blp:227
+msgid "Count-In"
+msgstr ""
+
+#: data/ui/main_window.blp:234
+msgid "Off"
+msgstr ""
+
+#: data/ui/main_window.blp:235
+msgid "1 Bar"
+msgstr ""
+
+#: data/ui/main_window.blp:236
+msgid "2 Bars"
+msgstr ""
+
+#: data/ui/main_window.blp:240
+msgid "Play count-in bars before bar 1 begins"
+msgstr ""
+
+#: data/ui/main_window.blp:251 data/ui/preferences_dialog.blp:288
 msgid "Beat Indicator"
 msgstr ""
 
-#: data/ui/main_window.blp:156 data/ui/preferences_dialog.blp:104
+#: data/ui/main_window.blp:330
+msgid "Previous in Setlist (Alt+Left / Page Up)"
+msgstr ""
+
+#: data/ui/main_window.blp:351
+msgid "Next in Setlist (Alt+Right / Page Down)"
+msgstr ""
+
+#: data/ui/main_window.blp:362 data/ui/preferences_dialog.blp:214
 msgid "Tap Tempo"
 msgstr ""
 
-#: data/ui/main_window.blp:160
+#: data/ui/main_window.blp:370
 msgid "Tap repeatedly to set tempo"
 msgstr ""
 
-#: data/ui/main_window.blp:170 data/ui/preferences_dialog.blp:5
+#: data/ui/main_window.blp:379
+msgid "Patterns"
+msgstr ""
+
+#: data/ui/main_window.blp:440
+msgid "Rhythm Pattern"
+msgstr ""
+
+#: data/ui/main_window.blp:456
+msgid "Create or Edit Rhythm Pattern"
+msgstr ""
+
+#: data/ui/main_window.blp:463
+msgid "Select a rhythm pattern or None for standard metronome"
+msgstr ""
+
+#: data/ui/main_window.blp:487 data/ui/main_window.blp:689
+msgid "Visual Feedback"
+msgstr ""
+
+#: data/ui/main_window.blp:519
+msgid "Trainer"
+msgstr ""
+
+#: data/ui/main_window.blp:541
+msgid "Tempo Trainer"
+msgstr ""
+
+#: data/ui/main_window.blp:549
+msgid "Gradually increase tempo to build speed"
+msgstr ""
+
+#: data/ui/main_window.blp:593
+msgid "Target"
+msgstr ""
+
+#: data/ui/main_window.blp:618
+msgid "Increment"
+msgstr ""
+
+#: data/ui/main_window.blp:643
+msgid "Every"
+msgstr ""
+
+#: data/ui/main_window.blp:660
+msgid "bars"
+msgstr ""
+
+#: data/ui/main_window.blp:661
+msgid "seconds"
+msgstr ""
+
+#: data/ui/main_window.blp:721
+msgid "Setlists"
+msgstr ""
+
+#: data/ui/main_window.blp:742
+msgid "Active Setlist"
+msgstr ""
+
+#: data/ui/main_window.blp:750
+msgid "No active setlist"
+msgstr ""
+
+#: data/ui/main_window.blp:769
+msgid "Manage Setlists..."
+msgstr ""
+
+#: data/ui/main_window.blp:794
+msgid "Manage Presets..."
+msgstr ""
+
+#: data/ui/main_window.blp:799 data/ui/preferences_dialog.blp:5
+#: data/io.github.tobagin.tempo.desktop.in:22
 msgid "Preferences"
 msgstr ""
 
-#: data/ui/main_window.blp:177
+#: data/ui/main_window.blp:806
+msgid "Keyboard Shortcuts"
+msgstr ""
+
+#: data/ui/main_window.blp:811
 msgid "About Tempo"
 msgstr ""
 
-#: data/ui/main_window.blp:182
+#: data/ui/main_window.blp:818
 msgid "Quit"
 msgstr ""
 
@@ -177,454 +760,1567 @@ msgid "Volume for downbeat accent clicks"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:60
-msgid "Custom Sounds"
+msgid "Sound Selection"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:61
-msgid "Use custom audio files for metronome sounds"
+msgid "Choose built-in sounds or use custom audio files"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:64
-msgid "Use Custom Sounds"
+msgid "High Sound Type (Accent)"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:65
-msgid "Replace default click sounds with custom audio files"
+msgid "Built-in sound for downbeat accent clicks"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:74
-msgid "High Sound (Accent)"
+#: data/ui/preferences_dialog.blp:71 data/ui/preferences_dialog.blp:89
+#: data/ui/preferences_dialog.blp:187
+msgid "Default"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:75
-msgid "Audio file for downbeat accent clicks"
+#: data/ui/preferences_dialog.blp:72 data/ui/preferences_dialog.blp:90
+#: data/ui/preferences_dialog.blp:188
+msgid "Woodblock"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:79 data/ui/preferences_dialog.blp:91
-msgid "Choose File..."
+#: data/ui/preferences_dialog.blp:73 data/ui/preferences_dialog.blp:91
+#: data/ui/preferences_dialog.blp:189
+msgid "Metal"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:86
-msgid "Low Sound (Regular)"
+#: data/ui/preferences_dialog.blp:74 data/ui/preferences_dialog.blp:92
+#: data/ui/preferences_dialog.blp:190
+msgid "Digital"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:87
-msgid "Audio file for regular metronome clicks"
+#: data/ui/preferences_dialog.blp:82
+msgid "Low Sound Type (Regular)"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:83
+msgid "Built-in sound for regular metronome clicks"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:100
-msgid "Behavior"
+msgid "Use Custom Sounds"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:105
-msgid "Configure tap tempo sensitivity and behavior"
+#: data/ui/preferences_dialog.blp:101
+msgid "Replace built-in sounds with custom audio files"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:108
-msgid "Tap Sensitivity"
+#: data/ui/preferences_dialog.blp:110
+msgid "High Sound (Accent)"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:109
-msgid "Milliseconds tolerance for tap tempo detection"
+#: data/ui/preferences_dialog.blp:111
+msgid "Audio file for downbeat accent clicks"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:126
-msgid "Window Behavior"
+#: data/ui/preferences_dialog.blp:123
+msgid "Low Sound (Regular)"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:127
-msgid "Configure application window behavior"
+#: data/ui/preferences_dialog.blp:124
+msgid "Audio file for regular metronome clicks"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:130
-msgid "Start Playing on Launch"
-msgstr ""
-
-#: data/ui/preferences_dialog.blp:131
-msgid "Automatically start the metronome when the app opens"
-msgstr ""
-
-#: data/ui/preferences_dialog.blp:140
-msgid "Keep Window on Top"
+#: data/ui/preferences_dialog.blp:138
+msgid "Configure subdivision sounds and visual indicators"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:141
-msgid "Keep the metronome window above other applications"
+msgid "Subdivision Mode"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:152
-msgid "Visual"
+#: data/ui/preferences_dialog.blp:142
+msgid "Rhythm subdivision for eighth notes, triplets, or sixteenth notes"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:156
-msgid "Theme"
-msgstr ""
-
-#: data/ui/preferences_dialog.blp:157
-msgid "Choose the application appearance theme"
+#: data/ui/preferences_dialog.blp:159
+msgid "Subdivision Volume"
 msgstr ""
 
 #: data/ui/preferences_dialog.blp:160
+msgid "Volume for subdivision clicks (relative to main beat)"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:180
+msgid "Subdivision Sound Type"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:181
+msgid "Built-in sound for subdivision clicks"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:198
+msgid "Show Subdivision Indicators"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:199
+msgid "Display subdivision dots/markers around beat circle"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:210
+msgid "Behavior"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:215
+msgid "Configure tap tempo sensitivity and behavior"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:218
+msgid "Tap Sensitivity"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:219
+msgid "Milliseconds tolerance for tap tempo detection"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:236
+msgid "Window Behavior"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:237
+msgid "Configure application window behavior"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:240
+msgid "Start Playing on Launch"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:241
+msgid "Automatically start the metronome when the app opens"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:250
+msgid "Scroll Wheel Changes BPM"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:251
+msgid "Allow scrolling over BPM controls to change the tempo"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:262
+msgid "Visual"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:266
+msgid "Theme"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:267
+msgid "Choose the application appearance theme"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:270
 msgid "Application Theme"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:161
+#: data/ui/preferences_dialog.blp:271
 msgid "Select light, dark, or system theme"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:167
+#: data/ui/preferences_dialog.blp:277
 msgid "Follow System"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:168
+#: data/ui/preferences_dialog.blp:278
 msgid "Light"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:169
+#: data/ui/preferences_dialog.blp:279
 msgid "Dark"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:179
+#: data/ui/preferences_dialog.blp:289
 msgid "Configure visual beat indicator settings"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:182
+#: data/ui/preferences_dialog.blp:292
+msgid "Visual Mode"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:293
+msgid "Choose the style of the beat indicator"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:297
+msgid "Circle - Traditional pulsing circle"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:298
+msgid "Pendulum - Swinging like mechanical metronomes"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:307
 msgid "Show Beat Numbers"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:183
+#: data/ui/preferences_dialog.blp:308
 msgid "Display the current beat number during playback"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:192
+#: data/ui/preferences_dialog.blp:317
 msgid "Flash on Beat"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:193
+#: data/ui/preferences_dialog.blp:318
 msgid "Flash the beat indicator circle on each beat"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:202
+#: data/ui/preferences_dialog.blp:327
 msgid "Highlight Downbeats"
 msgstr ""
 
-#: data/ui/preferences_dialog.blp:203
+#: data/ui/preferences_dialog.blp:328
 msgid "Use different color for downbeat (first beat of bar)"
 msgstr ""
 
+#: data/ui/preferences_dialog.blp:339
+msgid "Practice Timer"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:343
+msgid "Timer Settings"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:344
+msgid "Configure practice session timer"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:347
+msgid "Enable Timer"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:348
+msgid "Show and track practice session time"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:357
+msgid "Show in Main Window"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:358
+msgid "Display timer below beat indicator"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:367
+msgid "Timer Mode"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:368
+msgid "Count up from zero or countdown from target"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:374
+msgid "Count Up"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:375
+msgid "Countdown"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:383
+msgid "Countdown Duration"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:384
+msgid "Target duration in minutes for countdown mode"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:400
+msgid "Pause with Metronome"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:401
+msgid "Automatically pause timer when metronome stops"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:411
+msgid "Auto-Stop"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:412
+msgid "Automatically stop metronome after a specified duration"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:415
+msgid "Auto-Stop Mode"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:416
+msgid "Stop after beats, bars, or time duration"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:423
+msgid "Beats"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:424
+msgid "Bars"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:425
+msgid "Time (Minutes)"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:433
+msgid "Auto-Stop Value"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:434
+msgid "Number of beats/bars or minutes before stopping"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:452
+msgid "Silent Beats"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:456
+msgid "Silent/Muted Beats"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:457
+msgid ""
+"Train internal timing by muting selected beats while keeping visual "
+"indicators"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:460
+msgid "Enable Silent Beats"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:461
+msgid "Selectively mute beats based on chosen pattern"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:470
+msgid "Mute Pattern"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:471
+msgid "Select which beats to silence"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:476
+msgid "Every Nth Beat"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:477
+msgid "Random Percentage"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:478
+msgid "Specific Beats"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:479
+msgid "Progressive"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:486
+msgid "Every Nth Beat Settings"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:490
+msgid "Interval"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:491
+msgid "Mute every Nth beat (e.g., 2 = every other beat)"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:504
+msgid "Random Percentage Settings"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:508
+msgid "Mute Percentage"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:509
+msgid "Percentage of beats to randomly mute"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:530
+msgid "Specific Beats Settings"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:534
+msgid "Beats to Mute"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:539
+msgid "Example: 2,4"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:546
+msgid "Progressive Settings"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:550
+msgid "Starting Percentage"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:551
+msgid "Initial mute percentage (usually 0%)"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:571
+msgid "Ending Percentage"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:572
+msgid "Target mute percentage (e.g., 75%)"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:592
+msgid "Bars Between Increases"
+msgstr ""
+
+#: data/ui/preferences_dialog.blp:593
+msgid "Number of bars before mute percentage increases"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:6
+msgid "Playback Control"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:9
+msgid "Start/Stop metronome"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:14
+msgid "Stop metronome"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:19
+msgid "Tap tempo"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:25
+msgid "Tempo Adjustment"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:28
+msgid "Increase tempo (±1 BPM)"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:33
+msgid "Decrease tempo (±1 BPM)"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:38
+msgid "Increase tempo (±10 BPM)"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:43
+msgid "Increase tempo (±5 BPM)"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:48
+msgid "Decrease tempo (±5 BPM)"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:57
+msgid "Set beats per bar (1-9)"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:62
+msgid "Reset beat counter"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:68
+msgid "Setlist Navigation"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:71
+msgid "Previous song in active setlist"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:76
+msgid "Next song in active setlist"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:82
+msgid "Application"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:85
+msgid "Manage presets"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:90
+msgid "Open preferences"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:95
+msgid "Show keyboard shortcuts"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:100
+msgid "Show about dialog"
+msgstr ""
+
+#: data/ui/keyboard_shortcuts_dialog.blp:105
+msgid "Quit application"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:7
+msgid "Import…"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:12
+msgid "Export…"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:17
+msgid "Export All…"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:26
+msgid "Tempo Presets"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:50
+msgid "Save Current Settings as Preset"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:66
+msgid "Load"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:79
+msgid "Duplicate"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:102
+msgid "Search presets…"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:127
+msgid ""
+"No presets yet.\n"
+"Click + to create one."
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:151
+msgid "Preset Details"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:154 data/ui/pattern_editor_dialog.blp:61
+msgid "Name"
+msgstr ""
+
+#: data/ui/preset_manager_dialog.blp:181 data/ui/pattern_editor_dialog.blp:65
+msgid "Description"
+msgstr ""
+
+#: data/ui/setlist_manager_dialog.blp:16
+msgid "Manage Setlists"
+msgstr ""
+
+#: data/ui/setlist_manager_dialog.blp:26
+msgid "Create New Setlist"
+msgstr ""
+
+#: data/ui/setlist_manager_dialog.blp:40
+msgid "Activate Setlist"
+msgstr ""
+
+#: data/ui/setlist_manager_dialog.blp:53
+msgid "Delete Setlist"
+msgstr ""
+
+#: data/ui/setlist_manager_dialog.blp:92
+msgid "Presets in Setlist"
+msgstr ""
+
+#: data/ui/setlist_manager_dialog.blp:107
+msgid "Add Preset…"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:5
+msgid "Pattern Editor"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:16
+msgid "New Blank Pattern"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:22
+msgid "Delete Custom Pattern"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:28
+msgid "Save"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:58
+msgid "Pattern Details"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:69
+msgid "Length (Beats)"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:70
+msgid "Total beats before the pattern loops"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:82
+msgid "Subdivisions per Beat"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:83
+msgid "Grid resolution for placing pattern steps"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:96
+msgid "Step Grid"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:97
+msgid "Click cells to cycle: Off → Regular (●) → Strong (★) → Ghost (○)"
+msgstr ""
+
+#: data/ui/pattern_editor_dialog.blp:100
+msgid "Clear"
+msgstr ""
+
 #: data/io.github.tobagin.tempo.desktop.in:2
-#: data/io.github.tobagin.tempo.appdata.xml.in:6
+#: data/io.github.tobagin.tempo.metainfo.xml.in:6
 msgid "@PROJECT_NAME@"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:7
+#: data/io.github.tobagin.tempo.desktop.in:3
 msgid "A modern metronome for musicians"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:10
+#: data/io.github.tobagin.tempo.desktop.in:10
+msgid "metronome;music;tempo;timing;practice;rhythm;beat;BPM;"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.desktop.in:17
+msgid "Quick Start"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:7
+msgid "Modern metronome for musicians"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:10
 msgid ""
-"Tempo is a modern, feature-rich metronome application designed for musicians "
-"of all levels. Built with GTK4 and Libadwaita using Blueprint UI templates, "
-"it provides precise timing, comprehensive keyboard shortcuts, and a "
-"beautiful animated beat indicator."
+"Practice with precision using Tempo, a modern GNOME metronome built for "
+"musicians of all levels. Powered by a sample-accurate audio-clock engine, "
+"Tempo delivers rock-solid timing with zero drift or high-BPM click cutoffs "
+"alongside an adaptive GTK 4 and Libadwaita interface."
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:15
+#: data/io.github.tobagin.tempo.metainfo.xml.in:13
 msgid ""
-"Key features include GStreamer audio integration with distinct beat/downbeat "
-"sounds, customizable tempo (40-240 BPM), multiple time signatures, animated "
-"Cairo-based visual indicators with pulse effects, comprehensive preferences "
-"dialog, tap tempo functionality, and full keyboard control. The high-"
-"precision timing engine ensures professional accuracy."
+"Core features include a wide 20–300 BPM range with classical tempo markings, "
+"interactive per-beat accents (strong, regular, muted), subdivisions with "
+"adjustable swing feel, 1–2 bar count-in, tap tempo, and five animated visual "
+"feedback modes."
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:28
-msgid "Main window showing tempo controls and beat indicator"
+#: data/io.github.tobagin.tempo.metainfo.xml.in:16
+msgid ""
+"For structured practice and live performance, Tempo includes a Rhythm "
+"Pattern library with an interactive step-grid Pattern Editor, a progressive "
+"Tempo Trainer, Silent Beats interval training, a Practice Timer with auto-"
+"stop, Presets, live-navigable Setlists, and built-in or custom audio sounds."
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:32
-msgid "General preferences with audio and behavior settings"
+#: data/io.github.tobagin.tempo.metainfo.xml.in:26
+msgid "Main metronome view with tempo and beat indicator"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:36
-msgid "Visual preferences with theme selection and beat indicator options"
+#: data/io.github.tobagin.tempo.metainfo.xml.in:30
+msgid "Setlist management view for organizing practice sessions"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:40
-msgid "About dialog showing application information"
+#: data/io.github.tobagin.tempo.metainfo.xml.in:34
+msgid "Rhythm patterns library with genre-specific beats"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:56
+#: data/io.github.tobagin.tempo.metainfo.xml.in:38
+msgid "Tempo trainer for gradual speed increases during practice"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:42
+msgid "Preset management for saving and loading configurations"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:46
+msgid "Application preferences for audio, visual, and behavior settings"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:50
+msgid "About dialog with application version and credits"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:70
 msgid "metronome"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:57
+#: data/io.github.tobagin.tempo.metainfo.xml.in:71
 msgid "music"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:58
+#: data/io.github.tobagin.tempo.metainfo.xml.in:72
 msgid "tempo"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:59
+#: data/io.github.tobagin.tempo.metainfo.xml.in:73
 msgid "timing"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:60
+#: data/io.github.tobagin.tempo.metainfo.xml.in:74
 msgid "practice"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:61
+#: data/io.github.tobagin.tempo.metainfo.xml.in:75
 msgid "rhythm"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:62
+#: data/io.github.tobagin.tempo.metainfo.xml.in:76
 msgid "beat"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:87
+#: data/io.github.tobagin.tempo.metainfo.xml.in:97
+msgid "Thiago Fernandes"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:104
+msgid ""
+"Sample-accurate audio engine, Rhythm Pattern Editor, per-beat accents, "
+"swing, count-in, and touchscreen drag fix"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:106
+msgid ""
+"Replaced per-beat audio playback with a sample-accurate continuous PCM click "
+"mixer, eliminating drift, startup lag, and high-BPM subdivision cutoffs"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:107
+msgid ""
+"Added an interactive dual-lane Rhythm Pattern Editor with live preview, "
+"custom saving, and built-in pattern customization"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:108
+msgid ""
+"Added clickable per-beat accent pills (Strong, Regular, Muted), adjustable "
+"eighth-note swing (50–75%), and 1–2 bar count-in"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:109
+msgid ""
+"Expanded tempo range to 20–300 BPM with live classical musical tempo markings"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:110
+msgid ""
+"Improved live Setlist navigation with song title/tempo readout and Alt+Left/"
+"Right or PageUp/PageDown shortcuts"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:111
+msgid "Added preference toggle to disable scroll-wheel BPM changes"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:112
+msgid ""
+"Fixed rhythm pattern loop wrap-around timing, Swing Ride triplet feel, per-"
+"step high/low sound routing, subdivision preferences, and toast notifications"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:113
+msgid ""
+"Fixed touchscreen window dragging on X11 with patched GTK 4.24.2 bundled for "
+"Flatpak builds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:119
+#: data/io.github.tobagin.tempo.metainfo.xml.in:128
+msgid "Maintenance release"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:121
+msgid "Updated Flatpak runtime and SDK to GNOME Platform 51"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:122
+msgid ""
+"Raised minimum dependency versions to the GNOME 51 baseline (GTK 4.24, "
+"libadwaita 1.10, GLib 2.90, GStreamer 1.28)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:130
+msgid ""
+"Raised minimum dependency versions to the GNOME 50 baseline (GTK 4.18, "
+"libadwaita 1.9, GLib 2.84, json-glib 1.10, GStreamer 1.24)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:136
+msgid "Bug fix and runtime update"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:138
+msgid "Fixed spacebar not starting the metronome immediately on launch"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:139
+msgid "Updated Flatpak runtime to GNOME Platform 50"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:140
+msgid "Improved build script to use shared local repo for cleaner builds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:146
+msgid "Metadata improvements and documentation updates"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:148
+msgid "Improved metainfo summary and description for better clarity"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:149
+msgid "Updated branding colors to a cohesive Teal theme"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:150
+msgid "Refined documentation with Flathub and Ko-Fi badges"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:156
+msgid "Setlists and modern UI refinements"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:158
+msgid "Setlists: Organize presets into sequences for practice or performance"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:159
+msgid "Setlist Manager: Dedicated dialog to manage your setlist collection"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:160
+msgid "✨ New Icons: Fresh new application icons (Thanks to @oiimrosabel)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:161
+msgid "Modern Shortcuts: Replaced custom dialog with native AdwShortcutsDialog"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:162
+msgid "Mobile Layout: Adaptive UI improvements for mobile Linux devices"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:163
+msgid ""
+"Refined Assets: Organized screenshots and differentiated development icons"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:169
+msgid "Sound type selection feature with multiple built-in sounds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:171
+msgid "Multiple built-in sound types: Default, Woodblock, Metal, and Digital"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:172
+msgid "Independent high/low sound type selection for maximum flexibility"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:173
+msgid "Sound type dropdowns in Audio preferences above custom sound pickers"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:174
+msgid "Smart precedence: custom sounds override sound types when enabled"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:175
+msgid "Sound type dropdowns disabled when custom sounds are set for clarity"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:176
+msgid ""
+"All sound files bundled in application resources (CC0 licensed, ~165KB total)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:177
+msgid "Automatic fallback to default sounds when sound type files are missing"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:178
+msgid ""
+"Preferences dialog \"Custom Sounds\" section renamed to \"Sound Selection\""
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:179
+msgid "Support for creative sound mixing (e.g., Woodblock high + Metal low)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:180
+msgid "Sound type changes take effect immediately without restart"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:187
+msgid ""
+"Major security update with comprehensive input validation and audio system "
+"improvements"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:189
+msgid ""
+"Comprehensive file validation: 10MB size limit, MIME type checking, symlink "
+"resolution"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:190
+msgid ""
+"GStreamer pre-validation: Files tested before saving to prevent invalid "
+"audio playback"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:191
+msgid ""
+"Audio system error handling with visual-only mode for graceful degradation"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:192
+msgid ""
+"User-friendly alert dialogs with detailed error messages for file rejections"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:193
+msgid "Safe URI construction preventing path injection vulnerabilities"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:194
+msgid ""
+"Resource limiting: Tap history capped at 100 entries, 60 FPS beat indicator"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:195
+msgid "Settings debouncing (100ms) to prevent rapid update storms"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:196
+msgid "Version string sanitization for security"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:197
+msgid "Runtime path validation with automatic fallback to default sounds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:198
+msgid "5-second timeout for audio file loading with proper error feedback"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:199
+msgid "Custom sounds properly reset to defaults when toggle disabled"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:200
+msgid "Enhanced MIME type support (audio/vnd.wave, audio/x-vorbis+ogg, etc.)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:201
+msgid "Thread-safe dialog presentation from GStreamer callbacks"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:202
+msgid "Audio controls auto-disabled in visual-only mode"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:209
+msgid "Manifest repository corrections"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:211
+msgid "Updated blueprint-compiler source to official GNOME repository"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:212
+msgid "Fixed dependency URLs for better long-term reliability"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:213
+msgid "Ensures compatibility with official upstream sources"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:220
+msgid "Runtime and metadata improvements"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:222
+msgid "Updated runtime version to GNOME 49 for latest platform features"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:223
+msgid "Enhanced metainfo with additional application metadata items"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:224
+msgid "Improved compatibility with latest GNOME runtime environment"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:231
+msgid "Build system fixes and AppStream modernization"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:233
+msgid ""
+"Fixed manifest update to only target tempo module, preventing blueprint "
+"compiler issues"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:234
+msgid ""
+"Migrated from appdata.xml to metainfo.xml following modern AppStream "
+"standards"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:235
+msgid "Updated build system references to use metainfo naming convention"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:236
+msgid "Corrected translation file references for new metainfo filename"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:243
+msgid "Major automation overhaul and streamlined release process"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:245
+msgid ""
+"Implemented fully automated Flatpak releases with zero manual intervention"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:246
+msgid ""
+"GitHub Actions now push directly to Flathub main branch (no PR approval "
+"needed)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:247
+msgid ""
+"Replaced alert dialog with integrated about dialog for \"What's New\" feature"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:248
+msgid "Added automatic about dialog navigation with tab+enter simulation"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:249
+msgid "Simplified keyboard shortcuts dialog by removing blue card styling"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:250
+msgid "Enhanced release workflow with comprehensive error handling"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:251
+msgid "Removed unnecessary x-checker-data configuration for cleaner manifests"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:252
+msgid ""
+"Added GSettings-based version tracking to prevent repeated notifications"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:253
+msgid "Streamlined development workflow with automated tag-based deployments"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:254
+msgid "Improved user experience with seamless release note integration"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:261
+msgid ""
+"Major update with keyboard shortcuts dialog and improved development workflow"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:263
+msgid ""
+"Added comprehensive keyboard shortcuts dialog with all available shortcuts"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:264
+msgid "Updated menu structure with proper keyboard accelerators"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:265
+msgid "Implemented configuration system with development mode support"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:266
+msgid ""
+"Enhanced about dialog with release notes, acknowledgments, and comprehensive "
+"credits"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:267
+msgid "Added dynamic resource naming for development builds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:268
+msgid "Improved build system with proper app ID handling"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:269
+msgid "Updated version management system as single source of truth"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:270
+msgid "Added development flag consistency across all build tools"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:277
+msgid "Fixed time signature denominator functionality"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:279
+msgid "Time signature denominators now properly affect beat timing"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:280
+msgid "4/4, 4/8, 4/2, and 4/16 now have different beat speeds as expected"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:281
+msgid "Improved beat duration calculation using both numerator and denominator"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:282
+msgid "Enhanced musical accuracy for practice sessions"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:288
+msgid "Final desktop file validation fixes"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:290
+msgid "Removed problematic translation keys from desktop file"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:291
+msgid "Ensured clean desktop file validation for Flathub submission"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:292
+msgid "Maintained all functionality while fixing translation issues"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:293
+msgid "Ready for production Flatpak distribution"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:299
+msgid "Validation fixes for Flathub submission"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:301
+msgid "Fixed AppStream metadata validation errors in release descriptions"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:302
+msgid "Fixed desktop file validation by adding required non-translated keys"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:303
+msgid "Corrected release description format to use proper p and ul tags"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:304
+msgid "Enhanced desktop actions with proper Name entries"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:305
+msgid "Ensured compliance with desktop file specification"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:311
+msgid "GTK4 API compatibility fixes and portal integration"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:313
+msgid "Fixed GTK4 API compatibility issues for proper Flatpak building"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:314
+msgid "Replaced deprecated FileFilter.set_name() with .name property"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:315
+msgid "Fixed FileDialog parent window reference for proper portal integration"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:316
+msgid ""
+"Implemented secure file picking using desktop portals (no broad filesystem "
+"access)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:317
+msgid "Replaced non-working surface.set_keep_above() with proper warning"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:318
+msgid "Fixed window signal connections (realize → map signal)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:319
+msgid ""
+"Corrected metronome engine property references (is_playing → is_running)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:320
+msgid "Enhanced build system compatibility with GNOME runtime 48"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:321
+msgid "Improved sandbox security with portal-based file access"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:327
+msgid "Complete preferences implementation and enhanced functionality"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:329
+msgid "Implemented full custom sounds functionality with file chooser"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:330
+msgid ""
+"Added GTK4 FileDialog with support for multiple audio formats (WAV, OGG, "
+"MP3, FLAC, AAC)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:331
+msgid "Custom sounds toggle now properly shows/hides file picker rows"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:332
+msgid "Added test playback of selected custom sounds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:333
+msgid "Implemented right-click context menu to clear custom sounds"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:334
+msgid "Fixed tap sensitivity range mismatch between UI and settings schema"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:335
+msgid "Implemented keep-on-top window functionality using GTK4 surface API"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:336
+msgid "Added start-on-launch functionality"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:337
+msgid "Enhanced file validation and error handling for audio files"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:338
+msgid "All preferences now properly connected to real-time UI updates"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:339
+msgid "External settings changes are synchronized across application instances"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:345
 msgid "Complete translation support with 7 new languages"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:101
+#: data/io.github.tobagin.tempo.metainfo.xml.in:347
+msgid "Added comprehensive translations for Portuguese (Brazil and Portugal)"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:348
+msgid "Added Spanish translation with proper musical terminology"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:349
+msgid "Added Irish (Gaelic) translation"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:350
+msgid "Added Māori translation"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:351
+msgid "Completed Italian translation coverage"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:352
+msgid "Enhanced Turkish translation completeness"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:353
+msgid "Updated translation infrastructure and build system"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:354
+msgid "All UI elements, preferences, and help text now fully translatable"
+msgstr ""
+
+#: data/io.github.tobagin.tempo.metainfo.xml.in:360
 msgid "Feature consolidation and stability improvements"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:103
+#: data/io.github.tobagin.tempo.metainfo.xml.in:362
 msgid "Merged comprehensive improvements from feature branches"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:104
+#: data/io.github.tobagin.tempo.metainfo.xml.in:363
 msgid "Consolidated Blueprint UI template enhancements"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:105
+#: data/io.github.tobagin.tempo.metainfo.xml.in:364
 msgid "Integrated custom sound support capabilities"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:106
+#: data/io.github.tobagin.tempo.metainfo.xml.in:365
 msgid "Improved code organization and maintainability"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:107
+#: data/io.github.tobagin.tempo.metainfo.xml.in:366
 msgid "Enhanced build system stability"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:113
+#: data/io.github.tobagin.tempo.metainfo.xml.in:372
 msgid "Major update: Complete Vala metronome with comprehensive improvements"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:115
+#: data/io.github.tobagin.tempo.metainfo.xml.in:374
 msgid ""
 "Complete Python to Vala conversion for better performance and integration"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:116
+#: data/io.github.tobagin.tempo.metainfo.xml.in:375
 msgid "GStreamer audio integration with distinct beat and downbeat sounds"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:117
+#: data/io.github.tobagin.tempo.metainfo.xml.in:376
 msgid "Blueprint UI templates with modern GTK4/Libadwaita design"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:118
+#: data/io.github.tobagin.tempo.metainfo.xml.in:377
 msgid "Animated beat indicator with Cairo-based pulse effects and perfect sync"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:119
+#: data/io.github.tobagin.tempo.metainfo.xml.in:378
 msgid "Comprehensive keyboard shortcuts for full application control"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:120
+#: data/io.github.tobagin.tempo.metainfo.xml.in:379
 msgid "Enhanced preferences dialog with Audio, Behavior, and Visual settings"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:121
+#: data/io.github.tobagin.tempo.metainfo.xml.in:380
 msgid "Multi-language support with Italian and Turkish translations"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:122
+#: data/io.github.tobagin.tempo.metainfo.xml.in:381
 msgid "Improved timing engine with microsecond precision"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:123
+#: data/io.github.tobagin.tempo.metainfo.xml.in:382
 msgid "Larger beat indicator with dramatic glow effects"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:124
+#: data/io.github.tobagin.tempo.metainfo.xml.in:383
 msgid "Fixed beat sequence to proper 1-2-3-4 display"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:125
+#: data/io.github.tobagin.tempo.metainfo.xml.in:384
 msgid "Proper translator credits in about dialog"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:131
+#: data/io.github.tobagin.tempo.metainfo.xml.in:390
 msgid "Enable proper file picker portal integration"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:133
+#: data/io.github.tobagin.tempo.metainfo.xml.in:392
 msgid "Updated file chooser to use modern Gtk.FileDialog API"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:134
+#: data/io.github.tobagin.tempo.metainfo.xml.in:393
 msgid "File picker now properly uses desktop environment portals"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:135
+#: data/io.github.tobagin.tempo.metainfo.xml.in:394
 msgid "Improved security through sandboxed file access"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:136
+#: data/io.github.tobagin.tempo.metainfo.xml.in:395
 msgid "Removed redundant portal permissions from Flatpak manifest"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:142
+#: data/io.github.tobagin.tempo.metainfo.xml.in:401
 msgid "Clean up version references and fix author information"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:144
+#: data/io.github.tobagin.tempo.metainfo.xml.in:403
 msgid "Updated all version references to use current version consistently"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:145
+#: data/io.github.tobagin.tempo.metainfo.xml.in:404
 msgid "Fixed author information to use correct name throughout codebase"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:146
+#: data/io.github.tobagin.tempo.metainfo.xml.in:405
 msgid "Ensured only metainfo retains version history as intended"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:152
+#: data/io.github.tobagin.tempo.metainfo.xml.in:411
 msgid "Add file picker portal support"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:154
+#: data/io.github.tobagin.tempo.metainfo.xml.in:413
 msgid "Added proper file picker portal permissions to Flatpak manifest"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:155
+#: data/io.github.tobagin.tempo.metainfo.xml.in:414
 msgid "Improved security by using sandboxed file access"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:156
+#: data/io.github.tobagin.tempo.metainfo.xml.in:415
 msgid "Enhanced compatibility with desktop file managers"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:162
+#: data/io.github.tobagin.tempo.metainfo.xml.in:421
 msgid "Fix desktop file executable reference"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:164
+#: data/io.github.tobagin.tempo.metainfo.xml.in:423
 msgid ""
 "Fixed desktop file to use correct executable name 'tempo' instead of "
 "application ID"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:165
+#: data/io.github.tobagin.tempo.metainfo.xml.in:424
 msgid "Resolved application launch issues from desktop environment"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:166
+#: data/io.github.tobagin.tempo.metainfo.xml.in:425
 msgid "Improved desktop integration and launcher compatibility"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:172
+#: data/io.github.tobagin.tempo.metainfo.xml.in:431
 msgid "Improved metadata quality for better Flathub presentation"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:174
+#: data/io.github.tobagin.tempo.metainfo.xml.in:433
 msgid "Streamlined description to be more concise and user-focused"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:175
+#: data/io.github.tobagin.tempo.metainfo.xml.in:434
 msgid "Enhanced readability following Flathub quality guidelines"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:176
+#: data/io.github.tobagin.tempo.metainfo.xml.in:435
 msgid "Removed redundant technical details for better clarity"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:182
+#: data/io.github.tobagin.tempo.metainfo.xml.in:441
 msgid "Fix AppStream control redefinition warning"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:184
+#: data/io.github.tobagin.tempo.metainfo.xml.in:443
 msgid "Removed duplicate keyboard control from recommends section"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:185
+#: data/io.github.tobagin.tempo.metainfo.xml.in:444
 msgid "Fixed AppStream validation warning about redefined relation items"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:191
+#: data/io.github.tobagin.tempo.metainfo.xml.in:450
 msgid "AppStream metadata validation fixes"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:193
+#: data/io.github.tobagin.tempo.metainfo.xml.in:452
 msgid "Fixed AppStream validation errors for Flathub submission"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:194
+#: data/io.github.tobagin.tempo.metainfo.xml.in:453
 msgid "Updated developer information and contact details"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:195
+#: data/io.github.tobagin.tempo.metainfo.xml.in:454
 msgid "Removed inapplicable metadata fields"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:196
+#: data/io.github.tobagin.tempo.metainfo.xml.in:455
 msgid "Added proper branding colors"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:202
+#: data/io.github.tobagin.tempo.metainfo.xml.in:461
 msgid "Screenshots and metadata update"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:204
+#: data/io.github.tobagin.tempo.metainfo.xml.in:463
 msgid "Added application screenshots for better visibility"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:205
+#: data/io.github.tobagin.tempo.metainfo.xml.in:464
 msgid "Updated metadata with comprehensive visual previews"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:206
+#: data/io.github.tobagin.tempo.metainfo.xml.in:465
 msgid "Enhanced AppStream information for software centers"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:212
+#: data/io.github.tobagin.tempo.metainfo.xml.in:471
 msgid "Initial release of Tempo metronome"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:214
+#: data/io.github.tobagin.tempo.metainfo.xml.in:473
 msgid "Precise timing engine with drift compensation"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:215
+#: data/io.github.tobagin.tempo.metainfo.xml.in:474
 msgid "GTK4 and Libadwaita modern UI"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:216
+#: data/io.github.tobagin.tempo.metainfo.xml.in:475
 msgid "Customizable tempo and time signatures"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:217
+#: data/io.github.tobagin.tempo.metainfo.xml.in:476
 msgid "Visual beat indicator with downbeat accents"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:218
+#: data/io.github.tobagin.tempo.metainfo.xml.in:477
 msgid "Low-latency GStreamer audio"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:219
+#: data/io.github.tobagin.tempo.metainfo.xml.in:478
 msgid "Tap tempo functionality"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:220
+#: data/io.github.tobagin.tempo.metainfo.xml.in:479
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: data/io.github.tobagin.tempo.appdata.xml.in:221
+#: data/io.github.tobagin.tempo.metainfo.xml.in:480
 msgid "Settings persistence"
 msgstr ""

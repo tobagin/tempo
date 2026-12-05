@@ -1,0 +1,132 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PatternEditorDialog : Adw.Dialog {
+  title: _("Pattern Editor");
+  content-width: 620;
+  content-height: 540;
+
+  Adw.ToastOverlay toast_overlay {
+    Adw.ToolbarView {
+      [top]
+      Adw.HeaderBar {
+        [start]
+        Gtk.Button new_button {
+          icon-name: "document-new-symbolic";
+          tooltip-text: _("New Blank Pattern");
+        }
+
+        [start]
+        Gtk.Button delete_button {
+          icon-name: "user-trash-symbolic";
+          tooltip-text: _("Delete Custom Pattern");
+          sensitive: false;
+        }
+
+        [end]
+        Gtk.Button save_button {
+          label: _("Save");
+
+          styles [
+            "suggested-action",
+          ]
+        }
+
+        [end]
+        Gtk.Button preview_button {
+          icon-name: "media-playback-start-symbolic";
+          tooltip-text: _("Preview Pattern");
+        }
+      }
+
+      content: Gtk.ScrolledWindow {
+        hscrollbar-policy: never;
+        vscrollbar-policy: automatic;
+
+        Adw.Clamp {
+          maximum-size: 640;
+          margin-top: 16;
+          margin-bottom: 24;
+          margin-start: 16;
+          margin-end: 16;
+
+          Gtk.Box {
+            orientation: vertical;
+            spacing: 20;
+
+            Adw.PreferencesGroup {
+              title: _("Pattern Details");
+
+              Adw.EntryRow name_entry {
+                title: _("Name");
+              }
+
+              Adw.EntryRow description_entry {
+                title: _("Description");
+              }
+
+              Adw.SpinRow length_spin {
+                title: _("Length (Beats)");
+                subtitle: _("Total beats before the pattern loops");
+
+                adjustment: Gtk.Adjustment {
+                  lower: 1;
+                  upper: 16;
+                  step-increment: 1;
+                  page-increment: 4;
+                  value: 4;
+                };
+              }
+
+              Adw.ComboRow subdivision_row {
+                title: _("Subdivisions per Beat");
+                subtitle: _("Grid resolution for placing pattern steps");
+
+                model: Gtk.StringList {
+                  strings [
+                    _("Eighth Notes (2 per beat)"),
+                    _("Triplets (3 per beat)"),
+                    _("Sixteenth Notes (4 per beat)"),
+                  ]
+                };
+              }
+            }
+
+            Adw.PreferencesGroup {
+              title: _("Step Grid");
+              description: _("Click cells to cycle: Off → Regular (●) → Strong (★) → Ghost (○)");
+
+              header-suffix: Gtk.Button clear_button {
+                label: _("Clear");
+                valign: center;
+
+                styles [
+                  "flat",
+                ]
+              };
+
+              Gtk.ScrolledWindow {
+                hscrollbar-policy: automatic;
+                vscrollbar-policy: never;
+                min-content-height: 140;
+
+                styles [
+                  "card",
+                ]
+
+                Gtk.Grid step_grid {
+                  row-spacing: 6;
+                  column-spacing: 4;
+                  margin-top: 12;
+                  margin-bottom: 12;
+                  margin-start: 12;
+                  margin-end: 12;
+                }
+              }
+            }
+          }
+        }
+      };
+    }
+  }
+}

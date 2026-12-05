@@ -249,7 +249,8 @@ public class CircleMode : GLib.Object, VisualMode {
 
                 if (i == beat) {
                     // Current beat - larger, brighter
-                    cr.set_source_rgba(regular_color[0], regular_color[1], regular_color[2], 0.9);
+                    double[] dot_col = (is_downbeat && downbeat_color) ? downbeat_accent_color : regular_color;
+                    cr.set_source_rgba(dot_col[0], dot_col[1], dot_col[2], 0.9);
                     cr.arc(dot_x, dot_y, indicator_size * 1.5, 0, 2 * Math.PI);
                 } else {
                     // Other beats - smaller, dimmer
@@ -257,6 +258,35 @@ public class CircleMode : GLib.Object, VisualMode {
                     cr.arc(dot_x, dot_y, indicator_size, 0, 2 * Math.PI);
                 }
                 cr.fill();
+            }
+
+            // Draw subdivision indicators around outer ring if enabled and active
+            if (settings.get_boolean("show-subdivision-indicators")) {
+                int sub_mode = settings.get_int("subdivision-mode");
+                if (sub_mode >= 2 && sub_mode <= 4) {
+                    double sub_radius = base_radius + 32;
+                    int total_subs = beats_per_bar * sub_mode;
+                    double current_sub_pos = ((beat - 1) + animation_progress) * sub_mode;
+                    int active_sub = (int)Math.floor(current_sub_pos) % total_subs;
+
+                    for (int s = 0; s < total_subs; s++) {
+                        if (s % sub_mode == 0) {
+                            continue; // Skip main beat positions
+                        }
+                        double angle = (double)s * 2 * Math.PI / (double)total_subs - Math.PI / 2;
+                        double sx = center_x + Math.cos(angle) * sub_radius;
+                        double sy = center_y + Math.sin(angle) * sub_radius;
+
+                        if (s == active_sub) {
+                            cr.set_source_rgba(regular_color[0], regular_color[1], regular_color[2], 0.85);
+                            cr.arc(sx, sy, 3.0, 0, 2 * Math.PI);
+                        } else {
+                            cr.set_source_rgba(inactive_color[0], inactive_color[1], inactive_color[2], 0.3);
+                            cr.arc(sx, sy, 2.0, 0, 2 * Math.PI);
+                        }
+                        cr.fill();
+                    }
+                }
             }
         }
     }

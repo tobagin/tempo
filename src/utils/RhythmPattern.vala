@@ -130,6 +130,7 @@ namespace Tempo {
         public string name { get; set; }
         public string description { get; set; }
         public int length_beats { get; set; }
+        public int subdivisions_per_beat { get; set; default = 4; }
         public int time_signature_numerator { get; set; default = 4; }
         public int time_signature_denominator { get; set; default = 4; }
 
@@ -246,6 +247,11 @@ namespace Tempo {
             var pattern = new RhythmPattern(name, description);
             pattern.length_beats = length_beats;
 
+            if (obj.has_member("subdivisions_per_beat")) {
+                int subs = (int) obj.get_int_member("subdivisions_per_beat");
+                pattern.subdivisions_per_beat = subs.clamp(1, 8);
+            }
+
             // Parse time signature if present
             if (obj.has_member("time_signature")) {
                 string time_sig = obj.get_string_member("time_signature");
@@ -300,6 +306,7 @@ namespace Tempo {
             obj.set_string_member("name", name);
             obj.set_string_member("description", description);
             obj.set_int_member("length_beats", length_beats);
+            obj.set_int_member("subdivisions_per_beat", subdivisions_per_beat);
             obj.set_string_member("time_signature",
                 @"$(time_signature_numerator)/$(time_signature_denominator)");
 
@@ -320,6 +327,7 @@ namespace Tempo {
         public RhythmPattern clone() {
             var cloned = new RhythmPattern(name, description);
             cloned.length_beats = length_beats;
+            cloned.subdivisions_per_beat = subdivisions_per_beat;
             cloned.time_signature_numerator = time_signature_numerator;
             cloned.time_signature_denominator = time_signature_denominator;
 

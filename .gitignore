@@ -67,3 +67,9 @@ po/POTFILES
 
 # Local configuration
 local.conf
+.fusion
+.fusion-knowledge/
+.pi
+fusion.db
+fusion.db-wal
+fusion.db-shm
